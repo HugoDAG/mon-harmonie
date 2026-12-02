@@ -77,7 +77,9 @@ input, select, textarea { font-family: inherit; }
 .page-content {
   flex: 1;
   padding: 16px;
-  padding-bottom: 100px;
+  /* La barre du bas grandit de la hauteur de la marge système : le contenu
+     doit reculer d'autant, sinon la dernière publication passe dessous. */
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Bottom nav */
@@ -92,7 +94,13 @@ input, select, textarea { font-family: inherit; }
   border-top: none;
   display: flex;
   justify-content: space-around;
-  padding: 0 0 9px;
+  /* index.html déclare viewport-fit=cover : l'application s'affiche donc
+     jusqu'au bord bas de l'écran, sous la barre d'accueil des iPhone
+     récents. env() donne la hauteur réelle de cette barre — 34 px sur un
+     iPhone à encoche, 0 sur un modèle à bouton, autre chose sur Android.
+     Le 9 px reste comme plancher : c'est l'espacement voulu quand il n'y
+     a aucune marge système à respecter. */
+  padding: 0 0 max(9px, env(safe-area-inset-bottom, 0px));
   z-index: 50;
   border-radius: 12px 12px 0 0;
 }

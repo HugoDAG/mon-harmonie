@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import BottomNav from '../components/BottomNav'
 import { ChevronLeft, ChevronRight, Plus, X, Trash2, CalendarCheck } from 'lucide-react'
+import { useBandeau } from '../lib/Bandeau'
 
 const EVENT_TYPES = [
   { key: 'ag', label: 'Assemblée Générale', color: 'var(--terracotta)', bg: 'rgba(196,121,78,0.1)' },
@@ -38,6 +39,7 @@ const EMPTY_FORM = { title: '', description: '', event_date: '', event_time: '',
 
 export default function CalendarPage() {
   const { profile } = useAuth()
+  const { erreur } = useBandeau()
   const [events, setEvents] = useState([])
   const [bookings, setBookings] = useState([])
   const [currentDate, setCurrentDate] = useState(new Date())
@@ -97,7 +99,7 @@ export default function CalendarPage() {
 
     const { error } = await supabase.from('events').insert(rows)
     setSaving(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { erreur('Erreur : ' + error.message); return }
 
     setShowForm(false)
     setForm(EMPTY_FORM)
@@ -106,7 +108,7 @@ export default function CalendarPage() {
 
   async function handleDelete(id) {
     const { error } = await supabase.from('events').delete().eq('id', id)
-    if (error) alert('Erreur : ' + error.message)
+    if (error) erreur('Erreur : ' + error.message)
     setDeletingId(null)
     fetchEvents()
   }

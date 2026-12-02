@@ -4,6 +4,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav'
 import { CalendarCheck, Plus, X, Clock, ArrowLeft, Trash2, Info } from 'lucide-react'
+import { useBandeau } from '../lib/Bandeau'
 
 // Horaires imposés par l'AG pour le terrain de pétanque
 function petanqueWindow(dateStr) {
@@ -17,6 +18,7 @@ function petanqueWindow(dateStr) {
 
 export default function Bookings() {
   const { user, profile } = useAuth()
+  const { erreur, succes } = useBandeau()
   const navigate = useNavigate()
   const [spaces, setSpaces] = useState([])
   const [bookings, setBookings] = useState([])
@@ -58,12 +60,12 @@ export default function Bookings() {
     if (isPetanque()) {
       const w = petanqueWindow(form.date)
       if (w && (form.start_time < w.start || form.end_time > w.end)) {
-        alert(`Le terrain de pétanque est réservable uniquement sur le créneau autorisé par l'AG.\n${w.label}`)
+        erreur(`Le terrain de pétanque est réservable uniquement sur le créneau autorisé par l'AG.\n${w.label}`)
         return
       }
     }
     if (form.start_time >= form.end_time) {
-      alert("L'heure de fin doit être après l'heure de début.")
+      erreur("L'heure de fin doit être après l'heure de début.")
       return
     }
 
@@ -81,7 +83,7 @@ export default function Bookings() {
 
     if (clashError) {
       setBooking(false)
-      alert("Impossible de vérifier les réservations existantes : " + clashError.message)
+      erreur("Impossible de vérifier les réservations existantes : " + clashError.message)
       return
     }
 
@@ -91,7 +93,7 @@ export default function Bookings() {
         ? `${c.profile.first_name} ${c.profile.last_name ? c.profile.last_name[0] + '.' : ''}`
         : 'un autre résident'
       setBooking(false)
-      alert(
+      erreur(
         `Ce créneau est déjà pris.\n\n${selectedSpace()?.name || 'Cet espace'} est réservé de ` +
         `${c.start_time?.slice(0, 5)} à ${c.end_time?.slice(0, 5)} par ${who}.\n\n` +
         `Choisissez un autre horaire ou une autre date.`
@@ -104,7 +106,7 @@ export default function Bookings() {
 
     if (error) {
       // 23P01 = contrainte d'exclusion : quelqu'un a réservé entre-temps
-      alert(error.code === '23P01'
+      erreur(error.code === '23P01'
         ? "Ce créneau vient d'être réservé par un autre résident. Rafraîchissez la liste et choisissez un autre horaire."
         : "La réservation n'a pas pu être enregistrée : " + error.message)
       fetchData()
@@ -113,12 +115,13 @@ export default function Bookings() {
 
     setShowForm(false)
     setForm({ space_id: '', date: '', start_time: '', end_time: '' })
+    succes('Réservation enregistrée. Elle apparaît aussi dans le calendrier.')
     fetchData()
   }
 
   async function handleDelete(id) {
     const { error } = await supabase.from('bookings').delete().eq('id', id)
-    if (error) alert("La réservation n'a pas pu être supprimée : " + error.message)
+    if (error) erreur("La réservation n'a pas pu être supprimée : " + error.message)
     setDeletingId(null)
     fetchData()
   }

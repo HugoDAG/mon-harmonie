@@ -4,6 +4,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav'
 import { ArrowLeft, Upload, Download, Trash2, FileText, X, FolderOpen, Lock } from 'lucide-react'
+import { useBandeau } from '../lib/Bandeau'
 
 const DOC_CATEGORIES = [
   { key: 'acte', label: 'Acte de vente / compromis' },
@@ -18,6 +19,7 @@ const DOC_CATEGORIES = [
 
 export default function MesDocuments() {
   const { user } = useAuth()
+  const { erreur, succes } = useBandeau()
   const navigate = useNavigate()
   const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
@@ -56,7 +58,7 @@ export default function MesDocuments() {
       .upload(filePath, form.file)
 
     if (uploadError) {
-      alert('Erreur : ' + uploadError.message)
+      erreur('Erreur : ' + uploadError.message)
       setUploading(false)
       return
     }
@@ -76,11 +78,12 @@ export default function MesDocuments() {
       // Le fichier est parti dans le stockage mais n'est rattaché à rien :
       // on le retire pour ne pas laisser de document fantôme.
       await supabase.storage.from('personal').remove([filePath])
-      alert("Le document n'a pas pu être enregistré : " + insertError.message)
+      erreur("Le document n'a pas pu être enregistré : " + insertError.message)
       setUploading(false)
       return
     }
 
+    succes('Document ajouté à votre coffre-fort.')
     setShowUpload(false)
     setForm({ title: '', category: 'autre', file: null })
     fetchDocs()
@@ -107,7 +110,7 @@ export default function MesDocuments() {
       else window.location.href = data.signedUrl
     } else {
       if (newTab) newTab.close()
-      alert("Impossible d'ouvrir le document : " + (error?.message || 'erreur inconnue'))
+      erreur("Impossible d'ouvrir le document : " + (error?.message || 'erreur inconnue'))
     }
   }
 
@@ -117,7 +120,7 @@ export default function MesDocuments() {
     }
     const { error } = await supabase.from('personal_documents').delete().eq('id', doc.id)
     if (error) {
-      alert("Le document n'a pas pu être supprimé : " + error.message)
+      erreur("Le document n'a pas pu être supprimé : " + error.message)
       return
     }
     setDeletingId(null)
