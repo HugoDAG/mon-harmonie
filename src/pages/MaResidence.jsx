@@ -6,11 +6,13 @@ import BottomNav from '../components/BottomNav'
 import { ArrowLeft, ChevronDown, Home, QrCode, Printer } from 'lucide-react'
 import { BUILDINGS } from '../lib/constants'
 import { chargerQRCode } from '../lib/chargerScript'
+import { useBandeau } from '../lib/Bandeau'
 
 const REGISTER_URL = 'https://mon-harmonie.vercel.app/register'
 
 export default function MaResidence() {
   const { profile } = useAuth()
+  const { erreur } = useBandeau()
   const navigate = useNavigate()
   const [residents, setResidents] = useState([])
   const [loading, setLoading] = useState(true)
@@ -78,7 +80,7 @@ export default function MaResidence() {
 
   function printQR() {
     const data = qrDataUrl()
-    if (!data) { alert('QR code pas encore prêt, réessayez dans un instant.'); return }
+    if (!data) { erreur('QR code pas encore prêt, réessayez dans un instant.'); return }
     const card = `
       <div class="card">
         <div class="res">Résidence Harmonie — Aix-en-Provence</div>

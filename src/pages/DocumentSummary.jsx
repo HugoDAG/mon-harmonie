@@ -5,11 +5,13 @@ import { useAuth } from '../lib/AuthContext'
 import BottomNav from '../components/BottomNav'
 import { ArrowLeft, FileText, Save, ChevronDown, Check, X as XIcon } from 'lucide-react'
 import { chargerPdfJs } from '../lib/chargerScript'
+import { useBandeau } from '../lib/Bandeau'
 
 export default function DocumentSummary() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { profile } = useAuth()
+  const { erreur } = useBandeau()
   const [doc, setDoc] = useState(null)
   const [summary, setSummary] = useState('')
   const [doitText, setDoitText] = useState('')
@@ -65,7 +67,7 @@ export default function DocumentSummary() {
       setSummary(autoSummary)
       setEditingSummary(true)
     } catch (err) {
-      alert('Erreur lors de la lecture du PDF : ' + err.message)
+      erreur('Erreur lors de la lecture du PDF : ' + err.message)
     }
     setExtracting(false)
   }
@@ -75,9 +77,9 @@ export default function DocumentSummary() {
     const { data, error } = await supabase.from('documents')
       .update({ summary }).eq('id', id).select()
     setSaving(false)
-    if (error) { alert("Erreur d'enregistrement : " + error.message); return }
+    if (error) { erreur("Erreur d'enregistrement : " + error.message); return }
     if (!data || data.length === 0) {
-      alert("Enregistrement refusé. Vérifiez que la règle de modification des documents est bien ajoutée dans Supabase.")
+      erreur("Enregistrement refusé. Vérifiez que la règle de modification des documents est bien ajoutée dans Supabase.")
       return
     }
     setEditingSummary(false)
@@ -90,9 +92,9 @@ export default function DocumentSummary() {
       .update({ syndic_obligations: JSON.stringify({ doit: doitText, nepeut: nePeutText }) })
       .eq('id', id).select()
     setSaving(false)
-    if (error) { alert("Erreur d'enregistrement : " + error.message); return }
+    if (error) { erreur("Erreur d'enregistrement : " + error.message); return }
     if (!data || data.length === 0) {
-      alert("Enregistrement refusé. Vérifiez que la règle de modification des documents est bien ajoutée dans Supabase.")
+      erreur("Enregistrement refusé. Vérifiez que la règle de modification des documents est bien ajoutée dans Supabase.")
       return
     }
     setEditingTable(false)

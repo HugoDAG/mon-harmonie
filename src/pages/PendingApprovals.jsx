@@ -3,8 +3,10 @@ import { supabase } from '../lib/supabase'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav'
 import { ArrowLeft, Check, X, Building, User } from 'lucide-react'
+import { useBandeau } from '../lib/Bandeau'
 
 export default function PendingApprovals() {
+  const { erreur } = useBandeau()
   const navigate = useNavigate()
   const [pending, setPending] = useState([])
   const [loading, setLoading] = useState(true)
@@ -18,7 +20,7 @@ export default function PendingApprovals() {
       .select('*')
       .eq('account_status', 'pending')
       .order('created_at', { ascending: false })
-    if (error) alert('La liste des demandes n\'a pas pu être chargée : ' + error.message)
+    if (error) erreur('La liste des demandes n\'a pas pu être chargée : ' + error.message)
     setPending(data || [])
 
     // Qui habite déjà les logements revendiqués ? C'est la seule chose qui
@@ -55,12 +57,12 @@ export default function PendingApprovals() {
       .select('id, account_status')
 
     if (error) {
-      alert(`La demande n'a pas pu être ${participe} : ` + error.message)
+      erreur(`La demande n'a pas pu être ${participe} : ` + error.message)
       return
     }
 
     if (!data || data.length === 0 || data[0].account_status !== status) {
-      alert(
+      erreur(
         `La demande n'a pas été ${participe}.\n\n` +
         `Seuls un administrateur ou le syndic peuvent valider ou refuser une inscription. ` +
         `Si vous pensez en faire partie, signalez-le à l'administrateur de la résidence.`

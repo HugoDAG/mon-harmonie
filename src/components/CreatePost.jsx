@@ -3,6 +3,7 @@ import { X, Send, Camera, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { POST_TYPES, CHANNELS, RIDE_DESTINATIONS } from '../lib/constants'
+import { useBandeau } from '../lib/Bandeau'
 
 const EMPTY_RIDE = {
   role: 'propose',
@@ -71,6 +72,7 @@ async function compressImage(file) {
 
 export default function CreatePost({ onClose, onCreated, defaultType }) {
   const { user, profile } = useAuth()
+  const { erreur } = useBandeau()
   const [content, setContent] = useState('')
   const [type, setType] = useState(defaultType || POST_TYPES.VOISINAGE)
   const [channel, setChannel] = useState(CHANNELS.BUILDING)
@@ -120,15 +122,15 @@ export default function CreatePost({ onClose, onCreated, defaultType }) {
     e.preventDefault()
     if (!isRide && !content.trim()) return
     if (isPoll && pollOptions.filter(o => o.trim()).length < 2) {
-      alert('Un sondage doit avoir au moins 2 options')
+      erreur('Un sondage doit avoir au moins 2 options')
       return
     }
     if (isRide && ride.frequency === 'ponctuel' && !ride.date) {
-      alert('Indiquez la date du trajet')
+      erreur('Indiquez la date du trajet')
       return
     }
     if (isRide && ride.destination === 'Autre' && !ride.customDestination.trim()) {
-      alert('Précisez la destination')
+      erreur('Précisez la destination')
       return
     }
     setLoading(true)
@@ -141,7 +143,7 @@ export default function CreatePost({ onClose, onCreated, defaultType }) {
       if (uploadError) {
         // Avant, l'échec était silencieux : la publication partait sans la photo
         setLoading(false)
-        alert("La photo n'a pas pu être envoyée : " + uploadError.message
+        erreur("La photo n'a pas pu être envoyée : " + uploadError.message
           + "\n\nRetirez-la pour publier sans photo, ou réessayez.")
         return
       }
@@ -176,7 +178,7 @@ export default function CreatePost({ onClose, onCreated, defaultType }) {
     }
 
     if (error) {
-      alert('Erreur : ' + error.message)
+      erreur('Erreur : ' + error.message)
     } else {
       onCreated?.()
       onClose()

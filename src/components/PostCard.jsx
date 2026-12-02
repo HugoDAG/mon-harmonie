@@ -3,6 +3,7 @@ import { POST_TYPE_LABELS } from '../lib/constants'
 import { AlertTriangle, Megaphone, Users, BarChart3, Car, Pencil, Check, X, Trash2, ThumbsUp, MessageCircle, Send, Clock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBandeau } from '../lib/Bandeau'
 
 const TYPE_ICONS = {
   annonce: Megaphone,
@@ -83,6 +84,7 @@ function RideDetails({ ride }) {
 
 export default function PostCard({ post, onUpdated, isNew = false }) {
   const { user, profile: myProfile } = useAuth()
+  const { erreur } = useBandeau()
   const { profile, type, content, image_url, status, created_at } = post
   const typeInfo = POST_TYPE_LABELS[type] || POST_TYPE_LABELS.annonce
   const Icon = TYPE_ICONS[type] || Megaphone
@@ -164,7 +166,7 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
     setSendingComment(false)
     if (error) {
       // Le commentaire reste dans le champ : la personne ne perd pas son texte
-      alert("Votre commentaire n'a pas pu être publié : " + error.message)
+      erreur("Votre commentaire n'a pas pu être publié : " + error.message)
       return
     }
     setNewComment('')
@@ -174,7 +176,7 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
   async function deleteComment(commentId) {
     const { error } = await supabase.from('comments').delete().eq('id', commentId)
     if (error) {
-      alert("Le commentaire n'a pas pu être supprimé : " + error.message)
+      erreur("Le commentaire n'a pas pu être supprimé : " + error.message)
       return
     }
     fetchComments()
@@ -207,7 +209,7 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
     if (userVote !== optionId) {
       const { error } = await supabase.from('poll_votes').insert({ option_id: optionId, user_id: user.id })
       if (error) {
-        alert(error.code === '23505'
+        erreur(error.code === '23505'
           ? 'Un vote a déjà été enregistré pour votre logement.'
           : "Le vote n'a pas pu être enregistré : " + error.message)
       }
@@ -222,7 +224,7 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
       .update({ content: editContent.trim() }).eq('id', post.id)
     setSaving(false)
     if (error) {
-      alert("Votre modification n'a pas pu être enregistrée : " + error.message)
+      erreur("Votre modification n'a pas pu être enregistrée : " + error.message)
       return
     }
     setEditing(false)
@@ -232,7 +234,7 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
   async function handleDelete() {
     const { error } = await supabase.from('posts').delete().eq('id', post.id)
     if (error) {
-      alert("La publication n'a pas pu être supprimée : " + error.message)
+      erreur("La publication n'a pas pu être supprimée : " + error.message)
       return
     }
     onUpdated?.()
@@ -245,7 +247,7 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
       .update({ status: newStatus, status_updated_at: new Date().toISOString() })
       .eq('id', post.id)
     if (error) {
-      alert("Le statut n'a pas pu être modifié : " + error.message)
+      erreur("Le statut n'a pas pu être modifié : " + error.message)
       return
     }
     setShowStatusMenu(false)

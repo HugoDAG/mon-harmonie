@@ -10,6 +10,7 @@ import {
   AlertTriangle, BarChart3, CheckCircle2, ChevronRight, Bell, X, Clock
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useBandeau } from '../lib/Bandeau'
 
 const LAST_SEEN_KEY = 'harmonie_last_seen'
 const ALERTS_KEY = 'harmonie_alertes_masquees'
@@ -68,6 +69,7 @@ function formatDay(dateStr) {
 
 export default function Home() {
   const { user, profile } = useAuth()
+  const { erreur } = useBandeau()
   const navigate = useNavigate()
   const [channel, setChannel] = useState(CHANNELS.BUILDING)
   const [posts, setPosts] = useState([])
@@ -133,6 +135,42 @@ export default function Home() {
   }, [search])
 
   useEffect(() => { fetchPosts(0) }, [channel, profile, termeRecherche])
+
+  // Mise à jour en direct.
+  //
+  // Depuis l'arrivée des notifications, un voisin était prévenu qu'il se
+  // passait quelque chose, ouvrait l'application, et voyait le fil d'avant
+  // jusqu'à ce qu'il pense à tirer vers le bas. On écoute donc les
+  // nouveautés et on les intègre tout seul.
+  //
+  // On ne recharge pas pendant une recherche ni après un « Voir plus » :
+  // ce serait effacer sous les doigts du résident ce qu'il est en train de
+  // consulter. Dans ce cas la nouveauté attend son prochain passage.
+  useEffect(() => {
+    if (!profile) return
+
+    const salon = supabase
+      .channel('fil-harmonie')
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'posts' },
+        (charge) => {
+          if (termeRecherche || page > 0) return
+          if (!visibleToMe(charge.new)) return
+          fetchPosts(0)
+          fetchSummary()
+        })
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'posts' },
+        () => {
+          // Un changement de statut de signalement change aussi le
+          // récapitulatif de la semaine.
+          if (termeRecherche || page > 0) return
+          fetchSummary()
+        })
+      .subscribe()
+
+    return () => { supabase.removeChannel(salon) }
+  }, [profile, channel, termeRecherche, page])
   useEffect(() => { fetchSummary() }, [profile])
 
   function visibleToMe(p) {
@@ -174,7 +212,7 @@ export default function Home() {
     }
 
     const { data, error } = await query
-    if (error) alert("Le fil n'a pas pu être chargé : " + error.message)
+    if (error) erreur("Le fil n'a pas pu être chargé : " + error.message)
 
     const lot = data || []
     setPosts(prev => (premiere ? lot : [...prev, ...lot]))

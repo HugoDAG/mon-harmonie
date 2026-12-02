@@ -7,6 +7,7 @@ import PostCard from '../components/PostCard'
 import CreatePost from '../components/CreatePost'
 import BottomNav from '../components/BottomNav'
 import { ArrowLeft, Building, Home as HomeIcon } from 'lucide-react'
+import { useBandeau } from '../lib/Bandeau'
 
 // Publications chargées d'un coup, puis à chaque « Voir plus »
 const TAILLE_PAGE = 30
@@ -27,6 +28,7 @@ const VOISINAGE_FILTERS = [
 export default function PostsByType() {
   const { type } = useParams()
   const { user, profile } = useAuth()
+  const { erreur } = useBandeau()
   const navigate = useNavigate()
   const [channel, setChannel] = useState(CHANNELS.BUILDING)
   const [tab, setTab] = useState('all')
@@ -75,7 +77,7 @@ export default function PostsByType() {
     }
 
     const { data, error } = await query
-    if (error) alert("Les publications n'ont pas pu être chargées : " + error.message)
+    if (error) erreur("Les publications n'ont pas pu être chargées : " + error.message)
 
     const lot = data || []
     setPosts(prev => (premiere ? lot : [...prev, ...lot]))

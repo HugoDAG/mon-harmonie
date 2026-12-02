@@ -6,9 +6,11 @@ import BottomNav from '../components/BottomNav'
 import ChangePassword from '../components/ChangePassword'
 import ReglagesNotifications from '../components/ReglagesNotifications'
 import { LogOut, User, AlertTriangle, ChevronDown, LinkIcon, Building, Mail, Home } from 'lucide-react'
+import { useBandeau } from '../lib/Bandeau'
 
 export default function Profile() {
   const { user, profile, signOut } = useAuth()
+  const { erreur } = useBandeau()
   const navigate = useNavigate()
   const [coResidentName, setCoResidentName] = useState(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -34,14 +36,14 @@ export default function Profile() {
     const { error: uploadError } = await supabase.storage
       .from('documents').upload(`avatars/${fileName}`, file, { upsert: true })
     if (uploadError) {
-      alert("La photo n'a pas pu être envoyée : " + uploadError.message)
+      erreur("La photo n'a pas pu être envoyée : " + uploadError.message)
       return
     }
     const { data: urlData } = supabase.storage.from('documents').getPublicUrl(`avatars/${fileName}`)
     const { error } = await supabase.from('profiles')
       .update({ avatar_url: urlData.publicUrl }).eq('id', user.id)
     if (error) {
-      alert("La photo a été envoyée mais n'a pas pu être enregistrée : " + error.message)
+      erreur("La photo a été envoyée mais n'a pas pu être enregistrée : " + error.message)
       return
     }
     window.location.reload()
@@ -56,7 +58,7 @@ export default function Profile() {
     const { error } = await supabase.from('profiles')
       .update({ apartment: apt, building }).eq('id', user.id)
     if (error) {
-      alert("Le numéro d'appartement n'a pas pu être enregistré : " + error.message)
+      erreur("Le numéro d'appartement n'a pas pu être enregistré : " + error.message)
       return
     }
 
@@ -67,7 +69,7 @@ export default function Profile() {
         p_number: apt
       })
       if (aptError) {
-        alert("Votre appartement est enregistré, mais il n'a pas pu être ajouté à « Ma résidence » : "
+        erreur("Votre appartement est enregistré, mais il n'a pas pu être ajouté à « Ma résidence » : "
           + aptError.message)
       }
     }
@@ -113,7 +115,7 @@ export default function Profile() {
     const { error } = await supabase.rpc('delete_my_account')
     if (error) {
       setDeleting(false)
-      alert(
+      erreur(
         "Votre compte n'a pas pu être supprimé : " + error.message +
         "\n\nVos documents personnels ont en revanche bien été effacés." +
         "\nSignalez ce message à l'administrateur de la résidence."

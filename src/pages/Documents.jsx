@@ -4,6 +4,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav'
 import { Upload, Download, ArrowLeft, X, File } from 'lucide-react'
+import { useBandeau } from '../lib/Bandeau'
 
 const FOLDER_IMG = 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/dossier%20transparent.png'
 
@@ -19,6 +20,7 @@ const DOC_CATEGORIES = [
 
 export default function Documents() {
   const { user, profile } = useAuth()
+  const { erreur } = useBandeau()
   const navigate = useNavigate()
   const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
@@ -45,7 +47,7 @@ export default function Documents() {
     const fileName = `${Date.now()}-${form.title.replace(/\s+/g, '-')}.${fileExt}`
 
     const { error: uploadError } = await supabase.storage.from('documents').upload(fileName, form.file)
-    if (uploadError) { alert('Erreur : ' + uploadError.message); setUploading(false); return }
+    if (uploadError) { erreur('Erreur : ' + uploadError.message); setUploading(false); return }
 
     const { data: urlData } = supabase.storage.from('documents').getPublicUrl(fileName)
 

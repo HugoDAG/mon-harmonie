@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
+import { FournisseurBandeau } from './lib/Bandeau'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -113,6 +114,7 @@ function PublicRoute({ children }) {
 export default function App() {
   return (
     <AuthProvider>
+      <FournisseurBandeau>
       <BrowserRouter>
         <ScrollToTop />
         <Routes>
@@ -133,6 +135,7 @@ export default function App() {
           <Route path="/pending" element={<PrivateRoute><PendingApprovals /></PrivateRoute>} />
         </Routes>
       </BrowserRouter>
+      </FournisseurBandeau>
     </AuthProvider>
   )
 }
