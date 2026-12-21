@@ -53,6 +53,15 @@ function countdownLabel(n) {
   return `dans ${n} jours`
 }
 
+// Intitulés des bulles d'arrivée, par type de publication
+const TITRE_NOUVEAUTE = {
+  annonce: 'Nouvelle annonce',
+  signalement: 'Nouveau signalement',
+  voisinage: 'Nouveau message de voisinage',
+  covoiturage: 'Nouveau covoiturage',
+  sondage: 'Nouveau sondage'
+}
+
 const EVENT_TYPE_LABELS = {
   ag: 'Assemblée Générale',
   conseil: 'Conseil Syndical',
@@ -69,7 +78,7 @@ function formatDay(dateStr) {
 
 export default function Home() {
   const { user, profile } = useAuth()
-  const { erreur } = useBandeau()
+  const { erreur, info } = useBandeau()
   const navigate = useNavigate()
   const [channel, setChannel] = useState(CHANNELS.BUILDING)
   const [posts, setPosts] = useState([])
@@ -153,9 +162,16 @@ export default function Home() {
       .channel('fil-harmonie')
       .on('postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'posts' },
-        (charge) => {
+        async (charge) => {
+          const nouveau = charge.new
+          if (!visibleToMe(nouveau)) return
+          if (nouveau.user_id === user?.id) return   // sa propre publication
+
+          annoncerNouveaute(nouveau)
+
+          // On ne recharge pas sous les doigts de quelqu'un qui lit : la
+          // bulle l'a prévenu, il rafraîchira quand il voudra.
           if (termeRecherche || page > 0) return
-          if (!visibleToMe(charge.new)) return
           fetchPosts(0)
           fetchSummary()
         })
@@ -297,6 +313,33 @@ export default function Home() {
     { label: 'Sondages', path: '/posts/sondage', badge: 'sondage', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/sondages%20trans.png' },
     { label: 'Documents', path: '/documents', badge: 'documents', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/documents%20trans.png' }
   ]
+
+  // Bulle à l'arrivée d'une publication, pendant que l'application est
+  // ouverte. Elle obéit aux mêmes cases à cocher que les notifications
+  // push : quelqu'un qui a décoché « Sondages » ne veut pas davantage
+  // être dérangé dans l'app que sur son écran verrouillé.
+  async function annoncerNouveaute(publication) {
+    const sujet = publication.type === 'covoiturage' ? 'voisinage' : publication.type
+    const prefs = profile?.notif_prefs || {}
+    const voulu = prefs[sujet] ?? (sujet !== 'reservation')
+    if (!voulu) return
+
+    // La charge envoyée en direct ne contient que la ligne brute : le nom
+    // de l'auteur vit dans une autre table, il faut aller le chercher.
+    let auteur = null
+    if (publication.user_id) {
+      const { data } = await supabase.from('profiles')
+        .select('first_name').eq('id', publication.user_id).maybeSingle()
+      auteur = data?.first_name || null
+    }
+    const intitule = TITRE_NOUVEAUTE[publication.type] || 'Nouvelle publication'
+    const extrait = (publication.content || '').replace(/\s+/g, ' ').trim().slice(0, 70)
+
+    info(
+      `${intitule}${auteur ? ' de ' + auteur : ''}` +
+      (extrait ? `\n${extrait}${extrait.length === 70 ? '…' : ''}` : '')
+    )
+  }
 
   // Rappels : evenements importants dans les 7 jours, non masques par le resident
   const alerts = weekly.events
