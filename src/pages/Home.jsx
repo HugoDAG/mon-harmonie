@@ -205,7 +205,7 @@ export default function Home() {
     else setChargementSuite(true)
 
     let query = supabase.from('posts')
-      .select('*, profile:profiles(id, first_name, last_initial, building, role, co_resident_id)')
+      .select('*, profile:profiles!user_id(id, first_name, last_initial, building, role, co_resident_id)')
       .order('created_at', { ascending: false })
       .range(pageVoulue * TAILLE_PAGE, pageVoulue * TAILLE_PAGE + TAILLE_PAGE - 1)
 
