@@ -13,14 +13,18 @@ const SECTIONS = [
       "Mon bâtiment / Résidence — Basculez entre les publications de votre bâtiment et celles de toute la résidence.",
       "Événements dans le fil — Quand le conseil ou le syndic crée un événement, il apparaît aussi dans le fil d'actualité (encadré orange). Appuyez dessus pour ouvrir le calendrier.",
       "Bouton + (barre inférieure) — Créez une nouvelle publication. Choisissez le canal (bâtiment ou résidence), le type et ajoutez une photo si besoin.",
-      "Photos — Elles sont automatiquement allégées avant l'envoi (une photo de téléphone de 10 Mo tombe sous le mégaoctet) : le fil reste rapide à charger en 4G et le stockage de la résidence ne sature pas. La qualité à l'écran est inchangée.",
-      "Barre de recherche — Recherchez une publication par mot-clé, nom ou type.",
+      "Rythme de publication — Au-delà de 5 publications en dix minutes ou 25 dans la journée, l'application vous demande de patienter. C'est une protection contre l'inondation du fil, par exemple si quelqu'un accédait à votre compte. Les commentaires, eux, ne sont pas limités : répondre à un signalement ou poursuivre une discussion reste libre.",
+      "Photos — Elles sont automatiquement allégées avant l'envoi (une photo de téléphone de 10 Mo tombe sous le mégaoctet) : le fil reste rapide à charger en 4G et le stockage de la résidence ne sature pas. La qualité à l'écran est inchangée. Leurs métadonnées sont effacées au passage, y compris les coordonnées GPS que le téléphone inscrit dans chaque photo : publier une photo prise chez vous ne révèle donc pas l'adresse de votre logement.",
+      "Barre de recherche — Recherchez une publication dans tout l'historique, par mot-clé, par prénom d'auteur ou par type. La recherche ne porte pas sur les noms de famille, qui ne sont pas diffusés dans l'application.",
       "J'aime — Appuyez sur le pouce pour liker une publication.",
       "Commentaires — Appuyez sur la bulle pour voir ou écrire un commentaire.",
       "Modifier / Supprimer — Le crayon et la corbeille apparaissent sur vos propres publications.",
       "Signaler — Le petit drapeau sur la publication d'un voisin la signale au conseil syndical, avec le motif de votre choix. Vous ne pouvez signaler qu'une fois la même publication.",
       "Modération — Les membres du conseil syndical, le syndic et l'administrateur peuvent masquer une publication ou un commentaire. Masquer n'est pas supprimer : le contenu disparaît du fil mais reste visible par son auteur, avec le motif, et la décision peut être annulée. Un modérateur ne peut jamais modifier le texte d'un voisin.",
       "Nouveaux résidents — Un message de bienvenue s'affiche brièvement quand un voisin vient de s'inscrire.",
+      "Mise à jour en direct — Le fil se met à jour tout seul quand un voisin publie, sans rien faire. Sauf pendant que vous tapez une recherche ou après avoir cliqué sur « Voir les publications plus anciennes » : dans ces cas-là, rien ne bouge sous vos doigts et la nouveauté attend votre prochain passage.",
+      "Bulles — Une publication qui arrive pendant que l'application est ouverte affiche une bulle en haut de l'écran. Elle obéit aux mêmes cases à cocher que les notifications : si vous avez décoché « Sondages », vous ne serez pas davantage dérangé dans l'application que sur votre écran verrouillé. Jamais pour vos propres publications.",
+      "Voir les publications plus anciennes — Le fil charge les 30 dernières publications. Le bouton en bas remonte le temps par tranches de 30.",
       "Tirez vers le bas pour rafraîchir le fil."
     ]
   },
@@ -115,16 +119,18 @@ const SECTIONS = [
       "Le compte est en attente de validation par un administrateur de la résidence, qui vérifie la cohérence des informations avant d'approuver.",
       "Un résident ne peut pas se promouvoir lui-même : seuls l'admin ou le syndic attribuent les rôles.",
       "Les documents de « Mes documents » sont stockés dans un espace privé, accessible uniquement aux comptes de votre logement : ni les autres résidents, ni le conseil, ni l'administrateur ne peuvent les ouvrir.",
-      "Personne ne peut modifier le profil d'un autre résident, pas même l'administrateur. La seule action possible sur le compte d'autrui est la validation ou le refus d'une inscription."
+      "Personne ne peut modifier le profil d'un autre résident, pas même l'administrateur. La seule action possible sur le compte d'autrui est la validation ou le refus d'une inscription.",
+      "Ce que les autres résidents voient de vous : votre prénom, l'initiale de votre nom, votre bâtiment. Rien d'autre. Votre nom de famille complet, votre adresse email et votre numéro d'appartement ne quittent jamais l'application — ils ne sont visibles que de vous, et de l'administrateur au moment où il valide votre inscription.",
+      "Un compte en attente de validation ne voit rien du tout : ni le fil, ni l'annuaire, ni la liste des résidents."
     ]
   },
   {
     title: "Les rôles",
     items: [
       "Résident — Publier, commenter, liker, réserver, consulter, voter aux sondages, stocker ses documents personnels.",
-      "Conseil syndical — En plus : ajouter des documents et leurs résumés, créer des événements, modifier le statut des signalements, gérer les contacts de l'annuaire.",
+      "Conseil syndical — En plus : ajouter des documents et leurs résumés, créer des événements, modifier le statut des signalements, gérer les contacts de l'annuaire, et modérer les publications et commentaires. Les membres sont désignés par l'administrateur, et le rôle se change à chaque renouvellement du conseil.",
       "Syndic — Mêmes droits que le conseil syndical.",
-      "Admin — Tous les droits : promouvoir des résidents, gérer Ma résidence, approuver les demandes d'inscription."
+      "Admin — Tous les droits : attribuer les rôles, gérer Ma résidence, approuver les demandes d'inscription. L'attribution des rôles lui est strictement réservée : ni le conseil ni le syndic ne peuvent nommer qui que ce soit."
     ]
   },
   {
