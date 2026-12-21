@@ -198,7 +198,7 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
   async function fetchComments() {
     const { data } = await supabase
       .from('comments')
-      .select('*, profile:profiles(first_name, last_initial, building)')
+      .select('*, profile:profiles!user_id(first_name, last_initial, building)')
       .eq('post_id', post.id)
       .order('created_at', { ascending: true })
     setComments(data || [])
