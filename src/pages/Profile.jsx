@@ -137,6 +137,11 @@ export default function Profile() {
     { key: 'guide', label: "Guide d'utilisation", img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/guide%20utilisation%20trans%202.png', action: () => navigate('/guide') },
     ...(profile?.role === 'admin' || profile?.role === 'syndic' ? [
       { key: 'pending', label: 'Demandes en attente', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/demandes%20en%20attente%20trans%202.png', action: () => navigate('/pending') }
+    ] : []),
+    // L'attribution des rôles est strictement réservée à l'administrateur,
+    // côté base comme côté écran.
+    ...(profile?.role === 'admin' ? [
+      { key: 'roles', label: 'Roles et permissions', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/demandes%20en%20attente%20trans%202.png', action: () => navigate('/roles') }
     ] : [])
   ]
 
