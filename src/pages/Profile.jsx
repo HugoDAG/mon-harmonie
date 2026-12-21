@@ -23,8 +23,8 @@ export default function Profile() {
 
   useEffect(() => {
     if (profile?.co_resident_id) {
-      supabase.from('profiles').select('first_name, last_name').eq('id', profile.co_resident_id).single()
-        .then(({ data }) => { if (data) setCoResidentName(`${data.first_name} ${data.last_name?.[0] || ''}.`) })
+      supabase.from('profiles').select('first_name, last_initial').eq('id', profile.co_resident_id).single()
+        .then(({ data }) => { if (data) setCoResidentName(`${data.first_name} ${data.last_initial || ''}.`) })
     }
   }, [profile])
 

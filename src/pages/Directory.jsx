@@ -67,7 +67,7 @@ export default function Directory() {
     setLoading(true)
     const [{ data: contactsData }, { data: residentsData }] = await Promise.all([
       supabase.from('directory_contacts').select('*').order('role_label').order('name'),
-      supabase.from('profiles').select('id, first_name, last_name, building, role')
+      supabase.from('profiles').select('id, first_name, last_initial, building, role')
         .eq('visible_in_directory', true)
         .order('building').order('first_name')
     ])
@@ -86,7 +86,7 @@ export default function Directory() {
 
   const filteredResidents = residents.filter(r => {
     if (!filter) return true
-    const name = `${r.first_name} ${r.last_name}`.toLowerCase()
+    const name = `${r.first_name} ${r.last_initial || ''}`.toLowerCase()
     return name.includes(filter.toLowerCase())
   })
 
@@ -342,11 +342,11 @@ export default function Directory() {
                   return (
                     <div key={r.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px' }}>
                       <div className="avatar" style={{ background: badge ? badge.bg : 'var(--cream)', color: badge ? badge.color : 'var(--green-dark)' }}>
-                        {r.first_name?.[0]}{r.last_name?.[0]}
+                        {r.first_name?.[0]}{r.last_initial}
                       </div>
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: 14, fontWeight: 500 }}>{r.first_name} {r.last_name?.[0]}.</span>
+                          <span style={{ fontSize: 14, fontWeight: 500 }}>{r.first_name} {r.last_initial}.</span>
                           {badge && (
                             <span style={{ fontSize: 10, fontWeight: 500, color: badge.color, background: badge.bg, padding: '2px 8px', borderRadius: 99 }}>{badge.label}</span>
                           )}

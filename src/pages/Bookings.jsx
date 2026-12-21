@@ -33,7 +33,7 @@ export default function Bookings() {
   async function fetchData() {
     const [{ data: spacesData }, { data: bookingsData }] = await Promise.all([
       supabase.from('spaces').select('*').order('name'),
-      supabase.from('bookings').select('*, space:spaces(name), profile:profiles(first_name, last_name, building)')
+      supabase.from('bookings').select('*, space:spaces(name), profile:profiles(first_name, last_initial, building)')
         .gte('date', new Date().toISOString().split('T')[0])
         .order('date')
         .order('start_time')
@@ -75,7 +75,7 @@ export default function Bookings() {
     // chevauchent si l'une commence avant la fin de l'autre et finit après
     // son début.
     const { data: clashes, error: clashError } = await supabase.from('bookings')
-      .select('start_time, end_time, profile:profiles(first_name, last_name)')
+      .select('start_time, end_time, profile:profiles(first_name, last_initial)')
       .eq('space_id', form.space_id)
       .eq('date', form.date)
       .lt('start_time', form.end_time)
@@ -90,7 +90,7 @@ export default function Bookings() {
     if (clashes && clashes.length > 0) {
       const c = clashes[0]
       const who = c.profile?.first_name
-        ? `${c.profile.first_name} ${c.profile.last_name ? c.profile.last_name[0] + '.' : ''}`
+        ? `${c.profile.first_name} ${c.profile.last_initial ? c.profile.last_initial + '.' : ''}`
         : 'un autre résident'
       setBooking(false)
       erreur(
@@ -201,7 +201,7 @@ export default function Bookings() {
                   {new Date(b.date).toLocaleDateString('fr-FR')} · {b.start_time?.slice(0, 5)} – {b.end_time?.slice(0, 5)}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  {b.profile?.first_name} {b.profile?.last_name?.[0]}. – {b.profile?.building}
+                  {b.profile?.first_name} {b.profile?.last_initial}. – {b.profile?.building}
                 </div>
               </div>
               {b.user_id === user.id && (

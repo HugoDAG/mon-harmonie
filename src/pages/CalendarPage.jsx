@@ -65,7 +65,7 @@ export default function CalendarPage() {
       supabase.from('events').select('*')
         .gte('event_date', start).lte('event_date', end)
         .order('event_date').order('event_time'),
-      supabase.from('bookings').select('*, space:spaces(name), profile:profiles(first_name, last_name, building)')
+      supabase.from('bookings').select('*, space:spaces(name), profile:profiles(first_name, last_initial, building)')
         .gte('date', start).lte('date', end)
         .order('date').order('start_time')
     ])
@@ -335,7 +335,7 @@ export default function CalendarPage() {
                 )}
                 {b.profile?.first_name && (
                   <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
-                    Réservé par {b.profile.first_name} {b.profile.last_name ? b.profile.last_name[0] + '.' : ''}
+                    Réservé par {b.profile.first_name} {b.profile.last_initial ? b.profile.last_initial + '.' : ''}
                     {b.profile.building ? ` · Bât. ${b.profile.building}` : ''}
                   </div>
                 )}
