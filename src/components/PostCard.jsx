@@ -33,11 +33,11 @@ function getInitials(profile, coName) {
   if (profile.co_resident_id && coName) {
     return `${profile.first_name?.[0] || ''}&${coName?.[0] || ''}`
   }
-  return `${profile.first_name?.[0] || ''}${profile.last_name?.[0] || ''}`
+  return `${profile.first_name?.[0] || ''}${profile.last_initial || ''}`
 }
 
 function getDisplayName(profile, coName) {
-  const lastName = profile.last_name ? `${profile.last_name[0]}.` : ''
+  const lastName = profile.last_initial ? `${profile.last_initial}.` : ''
   if (profile.co_resident_id && coName) {
     return `${profile.first_name} & ${coName}`
   }
@@ -198,7 +198,7 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
   async function fetchComments() {
     const { data } = await supabase
       .from('comments')
-      .select('*, profile:profiles(first_name, last_name, building)')
+      .select('*, profile:profiles(first_name, last_initial, building)')
       .eq('post_id', post.id)
       .order('created_at', { ascending: true })
     setComments(data || [])
@@ -488,11 +488,11 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
           {comments.map(c => (
             <div key={c.id} style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
               <div className="avatar" style={{ width: 28, height: 28, fontSize: 10, background: 'var(--gray-100)', color: 'var(--gray-500)' }}>
-                {c.profile?.first_name?.[0]}{c.profile?.last_name?.[0]}
+                {c.profile?.first_name?.[0]}{c.profile?.last_initial}
               </div>
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: 12, fontWeight: 500 }}>{c.profile?.first_name} {c.profile?.last_name?.[0]}.</span>
+                  <span style={{ fontSize: 12, fontWeight: 500 }}>{c.profile?.first_name} {c.profile?.last_initial}.</span>
                   <span className="building-tag" style={{ fontSize: 10, padding: '1px 5px' }}>{c.profile?.building}</span>
                   <span style={{ fontSize: 10, color: 'var(--gray-400)' }}>{formatTimeAgo(c.created_at)}</span>
                 </div>

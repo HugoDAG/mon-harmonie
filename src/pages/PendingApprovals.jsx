@@ -11,38 +11,19 @@ export default function PendingApprovals() {
   const [pending, setPending] = useState([])
   const [loading, setLoading] = useState(true)
   // Occupants déjà validés, rangés par numéro d'appartement
-  const [occupants, setOccupants] = useState({})
 
   useEffect(() => { fetchPending() }, [])
 
   async function fetchPending() {
-    const { data, error } = await supabase.from('profiles')
-      .select('*')
-      .eq('account_status', 'pending')
-      .order('created_at', { ascending: false })
-    if (error) erreur('La liste des demandes n\'a pas pu être chargée : ' + error.message)
+    // Fonction dédiée : l'admin et le syndic sont les seuls à avoir besoin
+    // du nom complet, de l'email et de l'appartement d'un candidat — c'est
+    // la matière même de leur décision. Elle renvoie aussi, pour chaque
+    // demande, les occupants déjà validés du logement revendiqué, seule
+    // façon de distinguer un conjoint légitime d'un inconnu qui a recopié
+    // un numéro sur une boîte aux lettres.
+    const { data, error } = await supabase.rpc('demandes_en_attente')
+    if (error) erreur("La liste des demandes n'a pas pu être chargée : " + error.message)
     setPending(data || [])
-
-    // Qui habite déjà les logements revendiqués ? C'est la seule chose qui
-    // permet de distinguer un conjoint légitime d'un inconnu qui a recopié
-    // un numéro d'appartement sur une boîte aux lettres.
-    const logements = [...new Set((data || []).map(p => p.apartment).filter(Boolean))]
-    if (logements.length > 0) {
-      const { data: deja } = await supabase.from('profiles')
-        .select('first_name, last_name, apartment')
-        .eq('account_status', 'approved')
-        .in('apartment', logements)
-
-      const parLogement = {}
-      ;(deja || []).forEach(o => {
-        parLogement[o.apartment] = parLogement[o.apartment] || []
-        parLogement[o.apartment].push(o)
-      })
-      setOccupants(parLogement)
-    } else {
-      setOccupants({})
-    }
-
     setLoading(false)
   }
 
@@ -124,8 +105,10 @@ export default function PendingApprovals() {
 
               {/* Le point décisif : ce logement est-il déjà habité ? */}
               {p.apartment && (() => {
-                const deja = occupants[p.apartment] || []
-                if (deja.length === 0) {
+                // La liste des occupants est calculée par la base, avec les
+                // noms déjà réduits à l'initiale.
+                const noms = p.occupants
+                if (!noms) {
                   return (
                     <div style={{
                       fontSize: 12, color: 'var(--text-light)', marginBottom: 10,
@@ -136,9 +119,6 @@ export default function PendingApprovals() {
                     </div>
                   )
                 }
-                const noms = deja
-                  .map(o => `${o.first_name} ${o.last_name ? o.last_name[0] + '.' : ''}`.trim())
-                  .join(', ')
                 return (
                   <div style={{
                     fontSize: 12, color: 'var(--text-medium)', marginBottom: 10,

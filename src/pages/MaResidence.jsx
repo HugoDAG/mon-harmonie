@@ -24,11 +24,11 @@ export default function MaResidence() {
 
   async function fetchAll() {
     setLoading(true)
-    const { data } = await supabase
-      .from('profiles')
-      .select('id, first_name, last_name, building, apartment, co_resident_id, account_status')
-      .eq('account_status', 'approved')
-      .order('building').order('apartment')
+    // Passe par une fonction dédiée : le numéro d'appartement n'est
+    // renvoyé qu'à l'admin et au syndic. L'interface le cachait déjà aux
+    // autres, la base s'en charge désormais aussi.
+    const { data, error } = await supabase.rpc('vue_residence')
+    if (error) erreur("La résidence n'a pas pu être chargée : " + error.message)
 
     const enriched = (data || []).map(r => {
       if (r.co_resident_id) {
@@ -118,7 +118,7 @@ export default function MaResidence() {
   function displayName(r) {
     return r.co_resident_name
       ? `${r.first_name} & ${r.co_resident_name}`
-      : `${r.first_name} ${r.last_name?.[0] || ''}.`
+      : `${r.first_name} ${r.last_initial || ''}.`
   }
 
   return (

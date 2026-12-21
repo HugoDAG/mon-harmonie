@@ -205,7 +205,7 @@ export default function Home() {
     else setChargementSuite(true)
 
     let query = supabase.from('posts')
-      .select('*, profile:profiles(id, first_name, last_name, building, role, co_resident_id)')
+      .select('*, profile:profiles(id, first_name, last_initial, building, role, co_resident_id)')
       .order('created_at', { ascending: false })
       .range(pageVoulue * TAILLE_PAGE, pageVoulue * TAILLE_PAGE + TAILLE_PAGE - 1)
 
@@ -220,7 +220,7 @@ export default function Home() {
       // Dans un filtre « or », le joker de Supabase est l'étoile et non le
       // pourcent : ce dernier serait pris pour un code d'échappement d'URL.
       const { data: auteurs } = await supabase.from('profiles')
-        .select('id').or(`first_name.ilike.*${motif}*,last_name.ilike.*${motif}*`)
+        .select('id').or(`first_name.ilike.*${motif}*`)
       const conditions = [`content.ilike.*${motif}*`, `type.ilike.*${motif}*`]
       const ids = (auteurs || []).map(a => a.id)
       if (ids.length > 0) conditions.push(`user_id.in.(${ids.join(',')})`)
@@ -266,7 +266,7 @@ export default function Home() {
     // Cette semaine + silos connectés
     const [evRes, bkRes, signRes, pollRes, recentEvRes] = await Promise.all([
       supabase.from('events').select('*').gte('event_date', todayStr).lte('event_date', in7Str).order('event_date').order('event_time'),
-      supabase.from('bookings').select('*, space:spaces(name), profile:profiles(first_name, last_name)')
+      supabase.from('bookings').select('*, space:spaces(name), profile:profiles(first_name, last_initial)')
         .gte('date', todayStr).lte('date', in7Str).order('date').order('start_time'),
       supabase.from('posts').select('*').eq('type', 'signalement'),
       supabase.from('posts').select('*').eq('type', 'sondage').gte('created_at', since30),
@@ -368,7 +368,7 @@ export default function Home() {
   weekly.bookings.slice(0, 2).forEach(b => weekRows.push({
     key: 'bk' + b.id, icon: CalendarCheck, color: 'var(--green-sage)',
     title: b.space?.name || 'Espace commun',
-    meta: `${formatDay(b.date)} · ${b.start_time?.slice(0, 5)}–${b.end_time?.slice(0, 5)} · ${b.profile?.first_name || ''} ${b.profile?.last_name?.[0] || ''}.`,
+    meta: `${formatDay(b.date)} · ${b.start_time?.slice(0, 5)}–${b.end_time?.slice(0, 5)} · ${b.profile?.first_name || ''} ${b.profile?.last_initial || ''}.`,
     onClick: () => navigate('/bookings')
   }))
   if (weekly.openSignalements > 0) weekRows.push({

@@ -27,13 +27,12 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe()
   }, [])
 
-  async function fetchProfile(userId) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single()
-    setProfile(data)
+  async function fetchProfile() {
+    // Son propre profil passe par une fonction dédiée : les résidents
+    // n'ont plus le droit de lire directement le nom complet, l'email et
+    // l'appartement — ni les leurs, ni surtout ceux des autres.
+    const { data } = await supabase.rpc('mon_profil')
+    setProfile(data || null)
     setLoading(false)
   }
 
