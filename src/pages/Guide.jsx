@@ -88,8 +88,8 @@ const SECTIONS = [
   {
     title: "Numéro d'appartement",
     items: [
-      "Renseignez votre appartement dans Mes informations (ex : C223 = bâtiment C2, 2e étage, appartement n°3).",
-      "Il reste anonyme : seuls les autres résidents voient votre bâtiment, jamais votre numéro précis.",
+      "Renseignez votre appartement dans Mes informations. Il se lit en trois parties : Z123 = bâtiment Z1, 2e étage, appartement n°3.",
+      "Il reste anonyme : les autres résidents voient votre bâtiment, jamais votre numéro précis. Seul l'administrateur y a accès, et uniquement pour valider les inscriptions.",
       "Une fois saisi, votre logement apparaît automatiquement dans « Ma résidence », dans le bon bâtiment."
     ]
   },
