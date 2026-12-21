@@ -81,6 +81,7 @@ const SECTIONS = [
       "Règles de la copropriété — Les règles issues de l'AG (travaux privatifs, boîtes aux lettres, pétanque…).",
       "Guide d'utilisation — Cette page.",
       "Demandes en attente (admin/syndic) — Approbation des nouvelles inscriptions.",
+      "Rôles et permissions (admin) — Attribuer les rôles depuis l'application. Au renouvellement du conseil syndical, repassez les sortants en « Résident » et nommez les nouveaux élus. L'administrateur ne peut pas renoncer à son propre rôle sans avoir d'abord nommé quelqu'un d'autre, pour que la résidence ne se retrouve jamais sans personne pour valider les inscriptions.",
       "Déconnexion et Suppression de compte (RGPD).",
       "Vos signalements et vos annonces ne sont plus listés ici : retrouvez-les directement dans les onglets Signalements et Annonces de l'accueil, avec ceux de vos voisins."
     ]

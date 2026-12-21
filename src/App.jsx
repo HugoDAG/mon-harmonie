@@ -17,6 +17,7 @@ import Rules from './pages/Rules'
 import Guide from './pages/Guide'
 import MaResidence from './pages/MaResidence'
 import PendingApprovals from './pages/PendingApprovals'
+import GestionRoles from './pages/GestionRoles'
 import ScrollToTop from './components/ScrollToTop'
 
 /* Écran de chargement honnête.
@@ -133,6 +134,7 @@ export default function App() {
           <Route path="/guide" element={<PrivateRoute><Guide /></PrivateRoute>} />
           <Route path="/ma-residence" element={<PrivateRoute><MaResidence /></PrivateRoute>} />
           <Route path="/pending" element={<PrivateRoute><PendingApprovals /></PrivateRoute>} />
+          <Route path="/roles" element={<PrivateRoute><GestionRoles /></PrivateRoute>} />
         </Routes>
       </BrowserRouter>
       </FournisseurBandeau>
