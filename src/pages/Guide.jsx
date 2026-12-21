@@ -70,7 +70,7 @@ const SECTIONS = [
       "La page est en deux parties : « Mon compte », qui ne concerne que vous, et « La résidence », les documents de référence communs.",
       "Mes informations — Nom, bâtiment, numéro d'appartement (anonyme), email, co-résident lié, notifications et changement de mot de passe.",
       "Notifications — Dans « Mes informations », vous choisissez d'être prévenu ou non sur cet appareil, puis les sujets qui vous intéressent : signalements, annonces, calendrier, sondages, voisinage, réponses à vos publications, réservations. L'activation vaut pour l'appareil utilisé ; les sujets valent pour tous vos appareils. Sur iPhone, il faut d'abord ajouter Mon Harmonie à l'écran d'accueil pour que les notifications soient possibles.",
-      "Mes documents — Votre coffre-fort personnel : stockez vos documents liés à la copropriété (acte de vente, assurance, factures, courriers syndic…). Ils sont privés et visibles uniquement par vous.",
+      "Mes documents — Le coffre-fort de votre logement : acte de vente, assurance, factures, courriers du syndic. Il est partagé avec votre co-résident et avec lui seul : si vous êtes deux sur le même appartement, vous voyez et gérez les mêmes documents, et la mention « déposé par » indique qui a ajouté quoi. Aucun autre résident ne peut y accéder, ni le conseil, ni l'administrateur.",
       "Ma résidence — Vue de tous les bâtiments et appartements, avec les résidents présents dans l'app (lecture seule pour tous, gestion réservée à l'admin/syndic).",
       "Règles de la copropriété — Les règles issues de l'AG (travaux privatifs, boîtes aux lettres, pétanque…).",
       "Guide d'utilisation — Cette page.",
@@ -112,7 +112,8 @@ const SECTIONS = [
       "Aucune vérification par email n'est demandée : vous pouvez vous connecter dès que le compte est créé.",
       "Le compte est en attente de validation par un administrateur de la résidence, qui vérifie la cohérence des informations avant d'approuver.",
       "Un résident ne peut pas se promouvoir lui-même : seuls l'admin ou le syndic attribuent les rôles.",
-      "Vos documents personnels sont stockés dans un espace privé : personne d'autre ne peut les ouvrir, pas même l'admin."
+      "Les documents de « Mes documents » sont stockés dans un espace privé, accessible uniquement aux comptes de votre logement : ni les autres résidents, ni le conseil, ni l'administrateur ne peuvent les ouvrir.",
+      "Personne ne peut modifier le profil d'un autre résident, pas même l'administrateur. La seule action possible sur le compte d'autrui est la validation ou le refus d'une inscription."
     ]
   },
   {
