@@ -246,7 +246,7 @@ export default function Profile() {
                         <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Appartement</div>
                         {editingApartment ? (
                           <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                            <input value={aptValue} onChange={e => setAptValue(e.target.value)} placeholder="Ex: C999"
+                            <input value={aptValue} onChange={e => setAptValue(e.target.value)} placeholder="Ex : Z123"
                               style={{ flex: 1, padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: 13 }} />
                             <button onClick={saveApartment} style={{ background: 'var(--green-dark)', color: '#fff', border: 'none', borderRadius: 'var(--radius)', padding: '6px 12px', cursor: 'pointer', fontSize: 12 }}>OK</button>
                             <button onClick={() => setEditingApartment(false)} style={{ background: 'var(--cream)', border: 'none', borderRadius: 'var(--radius)', padding: '6px 10px', cursor: 'pointer', fontSize: 12, color: 'var(--text-muted)' }}>x</button>

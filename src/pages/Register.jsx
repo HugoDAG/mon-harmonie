@@ -102,7 +102,7 @@ export default function Register() {
             <label>Numéro d'appartement</label>
             <div style={{ position: 'relative' }}>
               <Home size={18} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-              <input value={form.apartment} onChange={update('apartment')} placeholder="Ex : C223" required style={{ paddingLeft: 40 }} />
+              <input value={form.apartment} onChange={update('apartment')} placeholder="Ex : Z123" required style={{ paddingLeft: 40 }} />
             </div>
             <p className="form-hint">Votre n° d'appartement reste anonyme : seuls les autres résidents voient votre bâtiment.</p>
           </div>
