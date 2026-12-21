@@ -18,6 +18,8 @@ const SECTIONS = [
       "J'aime — Appuyez sur le pouce pour liker une publication.",
       "Commentaires — Appuyez sur la bulle pour voir ou écrire un commentaire.",
       "Modifier / Supprimer — Le crayon et la corbeille apparaissent sur vos propres publications.",
+      "Signaler — Le petit drapeau sur la publication d'un voisin la signale au conseil syndical, avec le motif de votre choix. Vous ne pouvez signaler qu'une fois la même publication.",
+      "Modération — Les membres du conseil syndical, le syndic et l'administrateur peuvent masquer une publication ou un commentaire. Masquer n'est pas supprimer : le contenu disparaît du fil mais reste visible par son auteur, avec le motif, et la décision peut être annulée. Un modérateur ne peut jamais modifier le texte d'un voisin.",
       "Nouveaux résidents — Un message de bienvenue s'affiche brièvement quand un voisin vient de s'inscrire.",
       "Tirez vers le bas pour rafraîchir le fil."
     ]

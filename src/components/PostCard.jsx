@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { POST_TYPE_LABELS } from '../lib/constants'
-import { AlertTriangle, Megaphone, Users, BarChart3, Car, Pencil, Check, X, Trash2, ThumbsUp, MessageCircle, Send, Clock } from 'lucide-react'
+import { AlertTriangle, Megaphone, Users, BarChart3, Car, Pencil, Check, X, Trash2, ThumbsUp, MessageCircle, Send, Clock, Eye, EyeOff, Flag } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useBandeau } from '../lib/Bandeau'
@@ -84,13 +84,60 @@ function RideDetails({ ride }) {
 
 export default function PostCard({ post, onUpdated, isNew = false }) {
   const { user, profile: myProfile } = useAuth()
-  const { erreur } = useBandeau()
+  const { erreur, succes } = useBandeau()
   const { profile, type, content, image_url, status, created_at } = post
   const typeInfo = POST_TYPE_LABELS[type] || POST_TYPE_LABELS.annonce
   const Icon = TYPE_ICONS[type] || Megaphone
   const avatarStyle = AVATAR_COLORS[type] || AVATAR_COLORS.annonce
   const isSyndic = profile?.role === 'syndic'
   const isOwner = user?.id === post.user_id
+  const estModerateur = ['conseil', 'syndic', 'admin'].includes(myProfile?.role)
+  const [signale, setSignale] = useState(false)
+
+  async function basculerMasquage() {
+    const masquer = !post.masque_le
+    let motif = null
+    if (masquer) {
+      motif = window.prompt(
+        'Masquer cette publication.\n\nMotif (visible par son auteur et par le conseil) :',
+        ''
+      )
+      if (motif === null) return   // annulé
+    }
+
+    const { error } = await supabase.from('posts')
+      .update({
+        masque_le: masquer ? new Date().toISOString() : null,
+        masque_motif: masquer ? (motif || null) : null
+      })
+      .eq('id', post.id)
+
+    if (error) {
+      erreur("La publication n'a pas pu être " + (masquer ? 'masquée' : 'rétablie') + ' : ' + error.message)
+      return
+    }
+    onUpdated?.()
+  }
+
+  async function signaler() {
+    if (signale) return
+    const motif = window.prompt(
+      'Signaler cette publication au conseil syndical.\n\nQue lui reprochez-vous ?',
+      ''
+    )
+    if (motif === null) return
+
+    const { error } = await supabase.from('content_reports')
+      .insert({ post_id: post.id, reporter_id: user.id, motif: motif || null })
+
+    // 23505 : déjà signalée par cette personne
+    if (error && error.code !== '23505') {
+      erreur("Le signalement n'a pas pu être envoyé : " + error.message)
+      return
+    }
+    setSignale(true)
+    succes('Signalement transmis au conseil syndical.')
+  }
   const canChangeStatus = myProfile?.role === 'syndic' || myProfile?.role === 'admin' || myProfile?.role === 'conseil'
 
   const [editing, setEditing] = useState(false)
@@ -280,17 +327,49 @@ export default function PostCard({ post, onUpdated, isNew = false }) {
           </div>
           <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>{timeAgo}</div>
         </div>
-        {isOwner && !editing && (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => { setEditing(true); setEditContent(content) }} style={{ background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}>
-              <Pencil size={16} />
+        <div style={{ display: 'flex', gap: 8 }}>
+          {isOwner && !editing && (
+            <>
+              <button onClick={() => { setEditing(true); setEditContent(content) }} style={{ background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}>
+                <Pencil size={16} />
+              </button>
+              <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}>
+                <Trash2 size={16} />
+              </button>
+            </>
+          )}
+          {/* Modération : masquer plutôt que supprimer, pour pouvoir
+              revenir en arrière et discuter d'une décision sur pièces. */}
+          {estModerateur && !editing && (
+            <button onClick={basculerMasquage} title={post.masque_le ? 'Rétablir' : 'Masquer'}
+              style={{ background: 'none', border: 'none', color: post.masque_le ? 'var(--terracotta)' : 'var(--gray-400)', cursor: 'pointer', display: 'flex' }}>
+              {post.masque_le ? <Eye size={16} /> : <EyeOff size={16} />}
             </button>
-            <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}>
-              <Trash2 size={16} />
+          )}
+          {/* Signalement : seulement sur les publications des autres */}
+          {!isOwner && !estModerateur && !post.masque_le && (
+            <button onClick={signaler} title="Signaler au conseil"
+              style={{ background: 'none', border: 'none', color: signale ? 'var(--terracotta)' : 'var(--gray-400)', cursor: signale ? 'default' : 'pointer', display: 'flex' }}>
+              <Flag size={15} />
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
+      {post.masque_le && (
+        <div style={{
+          background: 'var(--amber-50)', border: '1px solid var(--border-light)',
+          borderRadius: 'var(--radius)', padding: '10px 12px', marginBottom: 10,
+          fontSize: 12, color: 'var(--text-medium)', lineHeight: 1.5
+        }}>
+          <strong>Publication masquée par le conseil syndical.</strong>
+          {post.masque_motif ? ` Motif : ${post.masque_motif}` : ''}
+          <br />
+          {isOwner
+            ? "Les autres résidents ne la voient plus. Contactez le conseil si vous contestez."
+            : 'Visible uniquement par son auteur et par le conseil.'}
+        </div>
+      )}
 
       {confirmDelete ? (
         <div style={{ background: 'var(--red-50)', padding: 12, borderRadius: 'var(--radius)', textAlign: 'center' }}>
