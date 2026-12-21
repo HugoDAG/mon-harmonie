@@ -31,11 +31,14 @@ export default function MesDocuments() {
   useEffect(() => { fetchDocs() }, [])
 
   async function fetchDocs() {
-    const { data } = await supabase
+    // Plus de filtre sur l'auteur : le coffre est celui du foyer, et c'est
+    // la base qui décide ce que chacun a le droit de voir. Filtrer ici en
+    // plus reviendrait à redéfinir la règle à deux endroits.
+    const { data, error } = await supabase
       .from('personal_documents')
-      .select('*')
-      .eq('user_id', user.id)
+      .select('*, profile:profiles(first_name)')
       .order('created_at', { ascending: false })
+    if (error) erreur("Vos documents n'ont pas pu être chargés : " + error.message)
     setDocs(data || [])
     setLoading(false)
   }
@@ -207,6 +210,10 @@ export default function MesDocuments() {
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                       {new Date(doc.created_at).toLocaleDateString('fr-FR')}
                       {doc.file_size && ` · ${doc.file_size}`}
+                      {/* Dans un coffre partagé, savoir qui a déposé quoi évite
+                          de se demander d'où sort un document inconnu. */}
+                      {doc.user_id !== user.id && doc.profile?.first_name &&
+                        ` · déposé par ${doc.profile.first_name}`}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
