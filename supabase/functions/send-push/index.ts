@@ -124,9 +124,37 @@ async function preparer(table: string, record: any): Promise<Destinataires | nul
   return null
 }
 
+// Secret partagé avec les webhooks de la base.
+//
+// La vérification de jeton de Supabase ne contrôle que la validité du
+// jeton, pas son porteur : la clé publique de l'application en est un
+// valide, et elle est lisible dans le code du site. Sans ce secret,
+// n'importe qui pouvait appeler cette fonction avec un faux contenu et
+// notifier toute la résidence au nom du conseil.
+const SECRET = Deno.env.get('PUSH_HOOK_SECRET') ?? ''
+
+// Comparaison à durée constante : comparer deux chaînes caractère par
+// caractère laisse deviner le secret à force d'essais chronométrés.
+function secretValide(fourni: string | null): boolean {
+  if (!SECRET || !fourni) return false
+  const a = new TextEncoder().encode(SECRET)
+  const b = new TextEncoder().encode(fourni)
+  if (a.length !== b.length) return false
+  let different = 0
+  for (let i = 0; i < a.length; i++) different |= a[i] ^ b[i]
+  return different === 0
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response('Méthode non autorisée', { status: 405 })
+  }
+  if (!SECRET) {
+    console.error('PUSH_HOOK_SECRET absent : appels refusés par sécurité')
+    return new Response('Fonction non configurée', { status: 500 })
+  }
+  if (!secretValide(req.headers.get('x-harmonie-secret'))) {
+    return new Response('Appel non autorisé', { status: 401 })
   }
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
     return new Response('Clés VAPID absentes', { status: 500 })
