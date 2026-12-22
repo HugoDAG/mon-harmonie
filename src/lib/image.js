@@ -5,6 +5,22 @@
  * exister deux versions susceptibles de diverger.
  */
 
+/* Types acceptés par les champs « choisir une photo ».
+ *
+ * Volontairement une liste explicite plutôt que « image/* » : ce
+ * raccourci oblige le navigateur à demander au système tous les types
+ * d'image qu'il connaît, et sur un ordinateur où beaucoup de logiciels
+ * en déclarent, la fenêtre de choix de fichier met plusieurs secondes
+ * à s'ouvrir. Cette liste couvre ce que produisent les téléphones et
+ * les appareils photo ; tout est de toute façon reconverti en JPEG
+ * juste après.
+ */
+export const TYPES_IMAGES = [
+  'image/jpeg', 'image/png', 'image/webp',
+  'image/heic', 'image/heif', 'image/gif', 'image/avif',
+  '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif', '.avif'
+].join(',')
+
 // Les photos prises au téléphone pèsent 3 à 8 Mo. On les redimensionne
 // avant l'envoi : le stockage reste raisonnable et le fil se charge vite,
 // sans perte visible sur un écran de téléphone.

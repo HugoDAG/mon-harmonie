@@ -8,6 +8,7 @@ import ReglagesNotifications from '../components/ReglagesNotifications'
 import { LogOut, User, AlertTriangle, ChevronDown, LinkIcon, Building, Mail, Home } from 'lucide-react'
 import { useBandeau } from '../lib/Bandeau'
 import iconeConseil from '../assets/conseil-syndical.png'
+import { TYPES_IMAGES } from '../lib/image'
 import { useMessagesConseilNonLus, ROLES_CONSEIL } from '../lib/messagesConseil'
 
 export default function Profile() {
@@ -193,7 +194,7 @@ export default function Profile() {
               cursor: 'pointer', fontSize: 11
             }}>
               📷
-              <input type="file" accept="image/*" onChange={handleAvatarUpload} style={{ display: 'none' }} />
+              <input type="file" accept={TYPES_IMAGES} onChange={handleAvatarUpload} style={{ display: 'none' }} />
             </label>
           </div>
           <div style={{ flex: 1 }}>
