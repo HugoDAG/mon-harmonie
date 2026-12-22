@@ -7,7 +7,7 @@ import ChangePassword from '../components/ChangePassword'
 import ReglagesNotifications from '../components/ReglagesNotifications'
 import { LogOut, User, AlertTriangle, ChevronDown, LinkIcon, Building, Mail, Home } from 'lucide-react'
 import { useBandeau } from '../lib/Bandeau'
-import { MessagesSquare } from 'lucide-react'
+import iconeConseil from '../assets/conseil-syndical.png'
 
 /* Les rôles qui ouvrent la discussion du conseil. Même liste que
  * est_moderateur() côté base : l'écran ne fait que l'anticiper. */
@@ -162,7 +162,7 @@ export default function Profile() {
       {
         key: 'discussion-conseil',
         label: 'Conseil syndical',
-        icone: <MessagesSquare size={30} color="var(--green-sage)" strokeWidth={1.5} />,
+        img: iconeConseil,
         pastille: messagesConseil,
         action: () => navigate('/discussion/conseil')
       }
@@ -241,7 +241,7 @@ export default function Profile() {
                 margin: '18px 0 6px', paddingLeft: 4
               }}>{item.group}</div>
             )
-            const { key, label, action, img, icone, pastille } = item
+            const { key, label, action, img, pastille } = item
             const isOpen = openSection === key
             const isLink = !!action
             return (
@@ -252,7 +252,7 @@ export default function Profile() {
                   border: 'none', cursor: 'pointer', textAlign: 'left'
                 }}>
                   <div style={{ width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {icone || <img src={img} alt={label} style={{ width: 68, height: 68, objectFit: 'contain' }} />}
+                    <img src={img} alt={label} style={{ width: 68, height: 68, objectFit: 'contain' }} />
                   </div>
                   <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-dark)' }}>{label}</div>
