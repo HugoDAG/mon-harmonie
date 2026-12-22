@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { POST_TYPES, CHANNELS, RIDE_DESTINATIONS } from '../lib/constants'
 import { useBandeau } from '../lib/Bandeau'
-import { compressImage } from '../lib/image'
+import { compressImage, TYPES_IMAGES } from '../lib/image'
 
 const EMPTY_RIDE = {
   role: 'propose',
@@ -294,7 +294,7 @@ export default function CreatePost({ onClose, onCreated, defaultType }) {
               }}>
                 <Camera size={18} />
                 {compressing ? 'Préparation de la photo...' : image ? image.name : 'Ajouter une photo'}
-                <input type="file" accept="image/*" onChange={handleImageChange} style={{ display: 'none' }} />
+                <input type="file" accept={TYPES_IMAGES} onChange={handleImageChange} style={{ display: 'none' }} />
               </label>
               {imagePreview && (
                 <div style={{ position: 'relative', marginTop: 8 }}>

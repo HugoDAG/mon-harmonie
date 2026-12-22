@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useBandeau } from '../lib/Bandeau'
 import { ArrowLeft, Send, Trash2, Lock, Camera, X } from 'lucide-react'
-import { compressImage } from '../lib/image'
+import { compressImage, TYPES_IMAGES } from '../lib/image'
 import { marquerDiscussionLue, ROLES_CONSEIL } from '../lib/messagesConseil'
 
 /* Espace de discussion du conseil syndical.
@@ -490,7 +490,7 @@ export default function DiscussionConseil() {
           }}
         >
           <Camera size={17} color="var(--green-dark)" />
-          <input type="file" accept="image/*" onChange={choisirPhoto} style={{ display: 'none' }} />
+          <input type="file" accept={TYPES_IMAGES} onChange={choisirPhoto} style={{ display: 'none' }} />
         </label>
 
         <textarea
