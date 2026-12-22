@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useMessagesConseilNonLus } from '../lib/messagesConseil'
 
 const NAV_ITEMS = [
   { path: '/', label: 'Accueil', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/accueil%20trans.png' },
@@ -17,6 +18,7 @@ export default function BottomNav({ onPlusClick }) {
   const navigate = useNavigate()
   const { profile } = useAuth()
   const [pendingCount, setPendingCount] = useState(0)
+  const messagesConseil = useMessagesConseilNonLus()
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'syndic'
 
@@ -45,7 +47,10 @@ export default function BottomNav({ onPlusClick }) {
           )
         }
         const isActive = location.pathname === path
-        const showBadge = path === '/profile' && isAdmin && pendingCount > 0
+        // Les deux comptent comme « quelque chose vous attend dans
+        // Mon compte » : une seule pastille, pas deux qui se chevauchent.
+        const aSignaler = (isAdmin ? pendingCount : 0) + messagesConseil
+        const showBadge = path === '/profile' && aSignaler > 0
         return (
           <button
             key={path}
@@ -64,7 +69,7 @@ export default function BottomNav({ onPlusClick }) {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 border: '2px solid var(--green-dark)'
               }}>
-                {pendingCount}
+                {aSignaler > 9 ? '9+' : aSignaler}
               </div>
             )}
           </button>

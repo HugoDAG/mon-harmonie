@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useBandeau } from '../lib/Bandeau'
 import { ArrowLeft, Send, Trash2, Lock } from 'lucide-react'
+import { marquerDiscussionLue, ROLES_CONSEIL } from '../lib/messagesConseil'
 
 /* Espace de discussion du conseil syndical.
  *
@@ -14,13 +15,7 @@ import { ArrowLeft, Send, Trash2, Lock } from 'lucide-react'
  */
 
 const SALON = 'conseil'
-const CLE_DERNIERE_VISITE = 'harmonie_discussion_conseil_vu'
 const MAX_CARACTERES = 2000
-
-/* Les rôles qui ouvrent la porte. La base applique la même liste,
- * par la fonction est_moderateur() : l'écran ne fait que l'anticiper
- * pour éviter d'afficher une page vide à qui n'y a pas droit. */
-const ROLES_ADMIS = ['conseil', 'syndic', 'admin']
 
 function memeJour(a, b) {
   return a.getFullYear() === b.getFullYear()
@@ -54,12 +49,14 @@ export default function DiscussionConseil() {
   const zoneTexte = useRef(null)
   const premierRendu = useRef(true)
 
-  const admis = ROLES_ADMIS.includes(profile?.role)
+  const admis = ROLES_CONSEIL.includes(profile?.role)
 
-  // Marquer la visite : c'est ce qui éteint la pastille dans Mon compte.
+  // Marquer la visite : c'est ce qui éteint la pastille, dans la barre
+  // de navigation comme dans Mon compte. On le refait à chaque message
+  // reçu, sinon un message lu sous les yeux resterait compté.
   useEffect(() => {
     if (!admis) return
-    try { localStorage.setItem(CLE_DERNIERE_VISITE, new Date().toISOString()) } catch (_) {}
+    marquerDiscussionLue()
   }, [admis, messages.length])
 
   useEffect(() => {
