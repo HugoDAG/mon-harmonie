@@ -8,10 +8,7 @@ import ReglagesNotifications from '../components/ReglagesNotifications'
 import { LogOut, User, AlertTriangle, ChevronDown, LinkIcon, Building, Mail, Home } from 'lucide-react'
 import { useBandeau } from '../lib/Bandeau'
 import iconeConseil from '../assets/conseil-syndical.png'
-
-/* Les rôles qui ouvrent la discussion du conseil. Même liste que
- * est_moderateur() côté base : l'écran ne fait que l'anticiper. */
-const ROLES_CONSEIL = ['conseil', 'syndic', 'admin']
+import { useMessagesConseilNonLus, ROLES_CONSEIL } from '../lib/messagesConseil'
 
 export default function Profile() {
   const { user, profile, signOut } = useAuth()
@@ -23,7 +20,7 @@ export default function Profile() {
   const [aptValue, setAptValue] = useState('')
   const [showAptInfo, setShowAptInfo] = useState(false)
   const [deleteText, setDeleteText] = useState('')
-  const [messagesConseil, setMessagesConseil] = useState(0)
+  const messagesConseil = useMessagesConseilNonLus()
   const [deleting, setDeleting] = useState(false)
   const [openSection, setOpenSection] = useState(null)
 
@@ -33,23 +30,6 @@ export default function Profile() {
         .then(({ data }) => { if (data) setCoResidentName(`${data.first_name} ${data.last_initial || ''}.`) })
     }
   }, [profile])
-
-  // Pastille de la discussion du conseil : combien de messages depuis
-  // la dernière visite. Les siens ne comptent pas.
-  useEffect(() => {
-    if (!ROLES_CONSEIL.includes(profile?.role)) return
-    let vu
-    try { vu = localStorage.getItem('harmonie_discussion_conseil_vu') } catch (_) {}
-
-    let requete = supabase
-      .from('messages_discussion')
-      .select('id', { count: 'exact', head: true })
-      .eq('salon', 'conseil')
-      .neq('user_id', user.id)
-    if (vu) requete = requete.gt('created_at', vu)
-
-    requete.then(({ count }) => setMessagesConseil(count || 0))
-  }, [profile, user])
 
   async function handleAvatarUpload(e) {
     const file = e.target.files[0]
@@ -259,7 +239,7 @@ export default function Profile() {
                     {pastille > 0 && (
                       <span style={{
                         minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9,
-                        background: 'var(--terracotta)', color: '#fff',
+                        background: 'var(--red-500)', color: '#fff',
                         fontSize: 11, fontWeight: 600,
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
                       }}>
