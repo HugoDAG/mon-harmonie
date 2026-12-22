@@ -18,7 +18,8 @@ import {
 
 const PREFS_DEFAUT = {
   signalement: true, annonce: true, evenement: true,
-  sondage: true, voisinage: true, commentaire: true, reservation: false
+  sondage: true, voisinage: true, commentaire: true, reservation: false,
+  conseil: true
 }
 
 export default function ReglagesNotifications() {
@@ -128,7 +129,9 @@ export default function ReglagesNotifications() {
             Ces choix valent pour tous vos appareils.
           </div>
 
-          {SUJETS_NOTIF.map(sujet => (
+          {SUJETS_NOTIF
+            .filter(sujet => !sujet.reserve || sujet.reserve.includes(profile?.role))
+            .map(sujet => (
             <label key={sujet.cle} style={{
               display: 'flex', alignItems: 'center', gap: 12,
               padding: '10px 0', borderBottom: '1px solid var(--border-light)', cursor: 'pointer'

@@ -19,6 +19,10 @@ import { useAuth } from './AuthContext'
  * l'application entière.
  */
 
+/* La date de dernière lecture vit maintenant sur le profil, donc sur
+ * tous les appareils. Le stockage local n'en garde qu'un double, lu
+ * avant que le profil n'arrive : la pastille est juste dès la première
+ * image affichée, sans attendre une requête. */
 export const CLE_DERNIERE_VISITE = 'harmonie_discussion_conseil_vu'
 const EVENEMENT_LECTURE = 'harmonie:discussion-conseil-lue'
 const NOM_CANAL = 'pastille-conseil'
@@ -29,14 +33,25 @@ export const ROLES_CONSEIL = ['conseil', 'syndic', 'admin']
 
 let compte = 0
 let canal = null
+let derniereLecture = null
 const abonnes = new Set()
 
 function diffuser() {
   for (const prevenir of abonnes) prevenir(compte)
 }
 
-function derniereVisite() {
+function copieLocale() {
   try { return localStorage.getItem(CLE_DERNIERE_VISITE) } catch (_) { return null }
+}
+
+/* La plus récente des deux dates. Le profil fait foi, mais tant qu'il
+ * n'est pas revenu de la base, la copie locale évite d'afficher une
+ * pastille pour des messages déjà lus. */
+function derniereVisite() {
+  const locale = copieLocale()
+  if (!derniereLecture) return locale
+  if (!locale) return derniereLecture
+  return locale > derniereLecture ? locale : derniereLecture
 }
 
 async function recompter(idUtilisateur) {
@@ -87,10 +102,20 @@ function debrancher() {
 }
 
 /* Appelé quand on ouvre la discussion : éteint la pastille partout,
- * sans attendre un rechargement de page. */
-export function marquerDiscussionLue() {
-  try { localStorage.setItem(CLE_DERNIERE_VISITE, new Date().toISOString()) } catch (_) {}
+ * sans attendre un rechargement de page ni la réponse de la base.
+ * L'écriture part derrière, pour que les autres appareils suivent. */
+export function marquerDiscussionLue(idUtilisateur) {
+  const maintenant = new Date().toISOString()
+  derniereLecture = maintenant
+  try { localStorage.setItem(CLE_DERNIERE_VISITE, maintenant) } catch (_) {}
   window.dispatchEvent(new Event(EVENEMENT_LECTURE))
+
+  if (!idUtilisateur) return
+  supabase
+    .from('profiles')
+    .update({ derniere_lecture_conseil: maintenant })
+    .eq('id', idUtilisateur)
+    .then(() => {})      // sans bloquer : la pastille est déjà éteinte
 }
 
 export function useMessagesConseilNonLus() {
@@ -104,6 +129,13 @@ export function useMessagesConseilNonLus() {
       return
     }
 
+    // Le profil porte la date de référence ; on la reprend avant de
+    // compter, sinon le premier calcul se ferait sur la seule copie
+    // locale et ignorerait ce qui a été lu sur un autre appareil.
+    if (profile?.derniere_lecture_conseil) {
+      derniereLecture = profile.derniere_lecture_conseil
+    }
+
     abonnes.add(setNonLus)
     setNonLus(compte)
     brancher(user.id)
@@ -113,7 +145,7 @@ export function useMessagesConseilNonLus() {
       abonnes.delete(setNonLus)
       if (abonnes.size === 0) debrancher()
     }
-  }, [admis, user?.id])
+  }, [admis, user?.id, profile?.derniere_lecture_conseil])
 
   return admis ? nonLus : 0
 }
