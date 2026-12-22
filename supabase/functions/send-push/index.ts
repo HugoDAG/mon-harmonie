@@ -105,6 +105,37 @@ async function preparer(table: string, record: any): Promise<Destinataires | nul
     }
   }
 
+  if (table === 'messages_discussion') {
+    // Un salon dont la règle n'est pas écrite ici ne notifie personne :
+    // mieux vaut un silence qu'un envoi à la mauvaise liste.
+    if (record.salon !== 'conseil') return null
+
+    const { data: membres } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('account_status', 'approved')
+      .in('role', ['conseil', 'syndic', 'admin'])
+
+    const ids = (membres ?? []).map(m => m.id).filter(id => id !== record.user_id)
+    if (ids.length === 0) return null
+
+    const { data: auteur } = await supabase
+      .from('profiles').select('first_name').eq('id', record.user_id).maybeSingle()
+
+    return {
+      prefKey: 'conseil',
+      titre: auteur?.first_name
+        ? `${auteur.first_name} — conseil syndical`
+        : 'Conseil syndical',
+      // Le texte du message part dans la notification : elle s'affiche
+      // sur l'écran verrouillé d'un membre du conseil, pas ailleurs.
+      corps: resumer(record.content) || 'Photo partagée',
+      url: '/discussion/conseil',
+      auteur: record.user_id,
+      seulement: ids
+    }
+  }
+
   if (table === 'comments') {
     // Seul l'auteur de la publication est concerné : prévenir toute la
     // résidence d'une réponse serait insupportable.

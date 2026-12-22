@@ -24,7 +24,12 @@ const SEAU_PHOTOS = 'conseil'
  * heure couvre largement une session de lecture. */
 const DUREE_ADRESSE = 3600
 
-const CHAMPS = 'id, content, image_chemin, created_at, user_id, auteur:profiles!user_id(first_name, last_initial, role)'
+/* Plafond aligné sur celui du seau. La compression rend le fichier
+ * d'origine quand elle échoue : sans ce contrôle, une photo de 12 Mo
+ * partait telle quelle et c'est l'application qui ramait ensuite. */
+const TAILLE_MAX = 5 * 1024 * 1024
+
+const CHAMPS = 'id, content, image_chemin, created_at, user_id, retire_le, retire_motif, auteur:profiles!user_id(first_name, last_initial, role)'
 
 function memeJour(a, b) {
   return a.getFullYear() === b.getFullYear()
@@ -40,6 +45,39 @@ function etiquetteJour(date) {
   return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
+/* Les liens d'un message deviennent cliquables.
+ *
+ * Découpage à la main plutôt qu'une bibliothèque : une dépendance de
+ * plus alourdit le chargement de toute l'application pour une poignée
+ * de messages. On n'interprète rien d'autre — pas de gras, pas
+ * d'images distantes, donc rien qui puisse être détourné.
+ */
+const MOTIF_LIEN = /(https?:\/\/[^\s<]+)/g
+
+function TexteMessage({ texte, demoi }) {
+  // split avec un groupe capturant place les liens aux indices
+  // impairs. On ne rappelle surtout pas test() ici : un motif global
+  // garde un curseur interne et alternerait entre vrai et faux.
+  const morceaux = String(texte).split(MOTIF_LIEN)
+  return morceaux.map((morceau, i) => (
+    i % 2 === 1 ? (
+      <a
+        key={i}
+        href={morceau}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          color: demoi ? '#fff' : 'var(--green-dark)',
+          textDecoration: 'underline', wordBreak: 'break-all'
+        }}
+      >
+        {morceau}
+      </a>
+    ) : morceau
+  ))
+}
+
 function heure(date) {
   return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 }
@@ -47,7 +85,7 @@ function heure(date) {
 export default function DiscussionConseil() {
   const navigate = useNavigate()
   const { user, profile } = useAuth()
-  const { erreur } = useBandeau()
+  const { erreur, succes } = useBandeau()
 
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(true)
@@ -58,6 +96,7 @@ export default function DiscussionConseil() {
   const [preparation, setPreparation] = useState(false)
   // chemin dans le seau → adresse signée, le temps de l'affichage
   const [adresses, setAdresses] = useState({})
+  const [membres, setMembres] = useState([])
 
   const basDeListe = useRef(null)
   const zoneTexte = useRef(null)
@@ -65,14 +104,15 @@ export default function DiscussionConseil() {
 
   const admis = ROLES_CONSEIL.includes(profile?.role)
   const pret = (!!texte.trim() || !!photo) && !envoi && !preparation
+  const estAdmin = profile?.role === 'admin'
 
   // Marquer la visite : c'est ce qui éteint la pastille, dans la barre
   // de navigation comme dans Mon compte. On le refait à chaque message
   // reçu, sinon un message lu sous les yeux resterait compté.
   useEffect(() => {
     if (!admis) return
-    marquerDiscussionLue()
-  }, [admis, messages.length])
+    marquerDiscussionLue(user?.id)
+  }, [admis, messages.length, user?.id])
 
   useEffect(() => {
     if (!admis) { setLoading(false); return }
@@ -120,15 +160,25 @@ export default function DiscussionConseil() {
   }, [messages])
 
   async function charger() {
-    const { data, error } = await supabase
-      .from('messages_discussion')
-      .select(CHAMPS)
-      .eq('salon', SALON)
-      .order('created_at', { ascending: true })
-      .limit(500)
+    // Les deux requêtes partent ensemble : la liste des membres ne
+    // doit pas retarder l'affichage de la discussion.
+    const [fil, conseil] = await Promise.all([
+      supabase
+        .from('messages_discussion')
+        .select(CHAMPS)
+        .eq('salon', SALON)
+        .order('created_at', { ascending: true })
+        .limit(500),
+      supabase
+        .from('profiles')
+        .select('id, first_name, role')
+        .in('role', ROLES_CONSEIL)
+        .eq('account_status', 'approved')
+    ])
 
-    if (error) erreur("La discussion n'a pas pu être chargée : " + error.message)
-    setMessages(data || [])
+    if (fil.error) erreur("La discussion n'a pas pu être chargée : " + fil.error.message)
+    setMessages(fil.data || [])
+    setMembres(conseil.data || [])
     setLoading(false)
   }
 
@@ -161,6 +211,14 @@ export default function DiscussionConseil() {
     setPreparation(true)
     const prete = await compressImage(fichier)
     setPreparation(false)
+
+    if (prete.size > TAILLE_MAX) {
+      erreur(
+        "Cette photo est trop lourde (" + Math.round(prete.size / 1024 / 1024) +
+        " Mo). La limite est de 5 Mo."
+      )
+      return
+    }
 
     setPhoto(prete)
     setApercu(URL.createObjectURL(prete))
@@ -245,6 +303,42 @@ export default function DiscussionConseil() {
     setMessages((liste) => liste.filter((m) => m.id !== message.id))
   }
 
+  /* Retrait par l'administrateur.
+   *
+   * Le contenu part, la trace reste. Un conseil parle de personnes :
+   * si l'une d'elles demande l'effacement de ce qui la concerne, il
+   * faut pouvoir le faire — mais un effacement discret serait pire
+   * que le message. */
+  async function retirer(message) {
+    const motif = window.prompt(
+      'Retirer ce message ?\n\n' +
+      'Son texte et sa photo seront effacés. La discussion gardera la ' +
+      'trace du retrait, de son auteur et du motif.\n\nMotif :'
+    )
+    if (motif === null) return
+    if (!motif.trim()) {
+      erreur('Un motif est nécessaire : le retrait doit rester explicable.')
+      return
+    }
+
+    const { data: cheminPhoto, error } = await supabase
+      .rpc('retirer_message_conseil', { p_message: message.id, p_motif: motif })
+
+    if (error) {
+      erreur("Le message n'a pas pu être retiré : " + error.message)
+      return
+    }
+
+    if (cheminPhoto) {
+      await supabase.storage.from(SEAU_PHOTOS).remove([cheminPhoto])
+    }
+
+    setMessages((liste) => liste.map((m) => m.id === message.id
+      ? { ...m, content: '', image_chemin: null, retire_le: new Date().toISOString(), retire_motif: motif.trim() }
+      : m))
+    succes('Message retiré.')
+  }
+
   function auClavier(e) {
     // Entrée envoie, Maj+Entrée va à la ligne : l'habitude de tout le monde.
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer() }
@@ -297,7 +391,9 @@ export default function DiscussionConseil() {
             Conseil syndical
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
-            Visible du conseil, du syndic et de l'administrateur
+            {membres.length > 0
+              ? membres.map((m) => m.first_name).join(', ')
+              : 'Visible du conseil, du syndic et de l\'administrateur'}
           </div>
         </div>
       </div>
@@ -328,6 +424,7 @@ export default function DiscussionConseil() {
           const precedent = messages[i - 1]
           const nouveauJour = !precedent || !memeJour(new Date(precedent.created_at), date)
           const demoi = m.user_id === user?.id
+          const retire = !!m.retire_le
           // On regroupe les messages qui se suivent du même auteur :
           // le nom ne se répète pas à chaque ligne.
           const suite = precedent
@@ -361,11 +458,22 @@ export default function DiscussionConseil() {
                   </div>
                 )}
 
+                {retire ? (
+                  <div style={{
+                    maxWidth: '78%', padding: '9px 13px', borderRadius: 16,
+                    background: 'var(--cream)',
+                    border: '1px dashed var(--border-light)',
+                    fontSize: 12.5, lineHeight: 1.45, fontStyle: 'italic',
+                    color: 'var(--text-muted)'
+                  }}>
+                    Message retiré par l'administrateur
+                    {m.retire_motif ? ' — ' + m.retire_motif : ''}
+                  </div>
+                ) : (
                 <div
                   onDoubleClick={() => demoi && supprimer(m)}
                   style={{
                     maxWidth: '78%',
-                    padding: '9px 13px',
                     borderRadius: 16,
                     borderBottomRightRadius: demoi ? 5 : 16,
                     borderBottomLeftRadius: demoi ? 16 : 5,
@@ -405,7 +513,9 @@ export default function DiscussionConseil() {
                     )
                   )}
                   {m.content && (
-                    <div style={{ padding: m.image_chemin ? '0 8px' : 0 }}>{m.content}</div>
+                    <div style={{ padding: m.image_chemin ? '0 8px' : 0 }}>
+                      <TexteMessage texte={m.content} demoi={demoi} />
+                    </div>
                   )}
                   <div style={{
                     fontSize: 10, marginTop: 4, textAlign: 'right',
@@ -415,11 +525,12 @@ export default function DiscussionConseil() {
                     {heure(date)}
                   </div>
                 </div>
+                )}
 
-                {demoi && (
+                {!retire && (demoi || estAdmin) && (
                   <button
-                    onClick={() => supprimer(m)}
-                    aria-label="Retirer ce message"
+                    onClick={() => demoi ? supprimer(m) : retirer(m)}
+                    aria-label={demoi ? 'Retirer ce message' : "Retirer ce message en tant qu'administrateur"}
                     style={{
                       background: 'none', border: 'none', cursor: 'pointer',
                       padding: '3px 4px', marginTop: 1

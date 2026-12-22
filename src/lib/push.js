@@ -19,7 +19,11 @@ export const SUJETS_NOTIF = [
   { cle: 'sondage',     label: 'Sondages',      aide: "Une question soumise au vote" },
   { cle: 'voisinage',   label: 'Voisinage',     aide: "Entraide et covoiturage" },
   { cle: 'commentaire', label: 'Réponses',      aide: "Quand quelqu'un répond à vos publications" },
-  { cle: 'reservation', label: 'Réservations',  aide: "Quand un espace commun est réservé" }
+  { cle: 'reservation', label: 'Réservations',  aide: "Quand un espace commun est réservé" },
+  // Réservé aux membres du conseil : inutile de montrer aux résidents
+  // un réglage pour des messages qu'ils ne recevront jamais.
+  { cle: 'conseil',     label: 'Conseil syndical', aide: "Les messages de la discussion du conseil",
+    reserve: ['conseil', 'syndic', 'admin'] }
 ]
 
 export function pushDisponible() {
