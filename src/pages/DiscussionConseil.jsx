@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useBandeau } from '../lib/Bandeau'
-import { ArrowLeft, Send, Trash2, Lock } from 'lucide-react'
+import { ArrowLeft, Send, Trash2, Lock, Camera, X } from 'lucide-react'
+import { compressImage } from '../lib/image'
 import { marquerDiscussionLue, ROLES_CONSEIL } from '../lib/messagesConseil'
 
 /* Espace de discussion du conseil syndical.
@@ -16,6 +17,14 @@ import { marquerDiscussionLue, ROLES_CONSEIL } from '../lib/messagesConseil'
 
 const SALON = 'conseil'
 const MAX_CARACTERES = 2000
+const SEAU_PHOTOS = 'conseil'
+
+/* Les photos vivent dans un seau privé : elles ne s'affichent que par
+ * une adresse signée, qu'il faut redemander quand elle expire. Une
+ * heure couvre largement une session de lecture. */
+const DUREE_ADRESSE = 3600
+
+const CHAMPS = 'id, content, image_chemin, created_at, user_id, auteur:profiles!user_id(first_name, last_initial, role)'
 
 function memeJour(a, b) {
   return a.getFullYear() === b.getFullYear()
@@ -44,12 +53,18 @@ export default function DiscussionConseil() {
   const [loading, setLoading] = useState(true)
   const [texte, setTexte] = useState('')
   const [envoi, setEnvoi] = useState(false)
+  const [photo, setPhoto] = useState(null)
+  const [apercu, setApercu] = useState(null)
+  const [preparation, setPreparation] = useState(false)
+  // chemin dans le seau → adresse signée, le temps de l'affichage
+  const [adresses, setAdresses] = useState({})
 
   const basDeListe = useRef(null)
   const zoneTexte = useRef(null)
   const premierRendu = useRef(true)
 
   const admis = ROLES_CONSEIL.includes(profile?.role)
+  const pret = (!!texte.trim() || !!photo) && !envoi && !preparation
 
   // Marquer la visite : c'est ce qui éteint la pastille, dans la barre
   // de navigation comme dans Mon compte. On le refait à chaque message
@@ -72,7 +87,7 @@ export default function DiscussionConseil() {
           // On va chercher le message complet, une requête minuscule.
           const { data } = await supabase
             .from('messages_discussion')
-            .select('id, content, created_at, user_id, auteur:profiles!user_id(first_name, last_initial, role)')
+            .select(CHAMPS)
             .eq('id', charge.new.id)
             .maybeSingle()
           if (!data) return
@@ -98,10 +113,16 @@ export default function DiscussionConseil() {
     premierRendu.current = false
   }, [messages, loading])
 
+  // Signer les photos des messages affichés, y compris celles qui
+  // arrivent en direct.
+  useEffect(() => {
+    if (messages.length) signer(messages)
+  }, [messages])
+
   async function charger() {
     const { data, error } = await supabase
       .from('messages_discussion')
-      .select('id, content, created_at, user_id, auteur:profiles!user_id(first_name, last_initial, role)')
+      .select(CHAMPS)
       .eq('salon', SALON)
       .order('created_at', { ascending: true })
       .limit(500)
@@ -111,25 +132,90 @@ export default function DiscussionConseil() {
     setLoading(false)
   }
 
+  /* Le seau est privé : chaque photo a besoin d'une adresse signée.
+   * On les demande par lots, pour ne pas faire un aller-retour par
+   * image au chargement. */
+  async function signer(liste) {
+    const chemins = liste
+      .map((m) => m.image_chemin)
+      .filter((c) => c && !adresses[c])
+    if (chemins.length === 0) return
+
+    const { data, error } = await supabase.storage
+      .from(SEAU_PHOTOS)
+      .createSignedUrls(chemins, DUREE_ADRESSE)
+    if (error || !data) return
+
+    const nouvelles = {}
+    for (const entree of data) {
+      if (entree.signedUrl) nouvelles[entree.path] = entree.signedUrl
+    }
+    setAdresses((a) => ({ ...a, ...nouvelles }))
+  }
+
+  async function choisirPhoto(e) {
+    const fichier = e.target.files?.[0]
+    e.target.value = ''            // pouvoir reprendre la même photo
+    if (!fichier) return
+
+    setPreparation(true)
+    const prete = await compressImage(fichier)
+    setPreparation(false)
+
+    setPhoto(prete)
+    setApercu(URL.createObjectURL(prete))
+  }
+
+  function retirerPhoto() {
+    if (apercu) URL.revokeObjectURL(apercu)
+    setPhoto(null)
+    setApercu(null)
+  }
+
   async function envoyer(e) {
     e?.preventDefault()
     const contenu = texte.trim()
-    if (!contenu || envoi) return
+    if ((!contenu && !photo) || envoi) return
 
     setEnvoi(true)
+
+    // La photo part d'abord : un message qui renverrait vers une photo
+    // absente vaut moins qu'un envoi qui échoue franchement.
+    let chemin = null
+    if (photo) {
+      const extension = (photo.name.split('.').pop() || 'jpg').toLowerCase()
+      // Le chemin commence par l'identifiant de l'auteur : c'est ce qui
+      // permet à la règle de suppression de reconnaître ses photos.
+      chemin = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`
+
+      const { error: erreurEnvoi } = await supabase.storage
+        .from(SEAU_PHOTOS)
+        .upload(chemin, photo, { contentType: photo.type })
+
+      if (erreurEnvoi) {
+        setEnvoi(false)
+        erreur("La photo n'a pas pu être envoyée : " + erreurEnvoi.message)
+        return
+      }
+    }
+
     const { data, error } = await supabase
       .from('messages_discussion')
-      .insert({ salon: SALON, user_id: user.id, content: contenu })
-      .select('id, content, created_at, user_id, auteur:profiles!user_id(first_name, last_initial, role)')
+      .insert({ salon: SALON, user_id: user.id, content: contenu, image_chemin: chemin })
+      .select(CHAMPS)
       .maybeSingle()
     setEnvoi(false)
 
     if (error) {
+      // Le message n'est pas passé : ne pas laisser la photo orpheline
+      // dans le seau.
+      if (chemin) await supabase.storage.from(SEAU_PHOTOS).remove([chemin])
       erreur("Votre message n'est pas parti : " + error.message)
       return
     }
 
     setTexte('')
+    retirerPhoto()
     if (zoneTexte.current) zoneTexte.current.style.height = 'auto'
     // On l'ajoute nous-mêmes : la diffusion en direct ne nous renvoie
     // pas nos propres messages assez vite pour que ça paraisse naturel.
@@ -151,6 +237,10 @@ export default function DiscussionConseil() {
     if (error) {
       erreur("Le message n'a pas pu être retiré : " + error.message)
       return
+    }
+    // La photo ne survit pas à son message.
+    if (message.image_chemin) {
+      await supabase.storage.from(SEAU_PHOTOS).remove([message.image_chemin])
     }
     setMessages((liste) => liste.filter((m) => m.id !== message.id))
   }
@@ -284,12 +374,42 @@ export default function DiscussionConseil() {
                     border: demoi ? 'none' : '1px solid var(--border-light)',
                     fontSize: 14, lineHeight: 1.45,
                     whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-                    boxShadow: 'var(--shadow)'
+                    boxShadow: 'var(--shadow)',
+                    padding: m.image_chemin ? '5px 5px 9px' : '9px 13px'
                   }}
                 >
-                  {m.content}
+                  {m.image_chemin && (
+                    adresses[m.image_chemin] ? (
+                      <img
+                        src={adresses[m.image_chemin]}
+                        alt="Photo partagée dans la discussion"
+                        onClick={() => window.open(adresses[m.image_chemin], '_blank', 'noopener')}
+                        style={{
+                          display: 'block', width: '100%', maxWidth: 260,
+                          maxHeight: 300, objectFit: 'cover',
+                          borderRadius: 12, cursor: 'zoom-in',
+                          marginBottom: m.content ? 7 : 0
+                        }}
+                      />
+                    ) : (
+                      <div style={{
+                        width: 220, height: 150, borderRadius: 12,
+                        background: demoi ? 'rgba(255,255,255,0.12)' : 'var(--cream)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 11,
+                        color: demoi ? 'rgba(255,255,255,0.6)' : 'var(--text-muted)',
+                        marginBottom: m.content ? 7 : 0
+                      }}>
+                        Chargement de la photo…
+                      </div>
+                    )
+                  )}
+                  {m.content && (
+                    <div style={{ padding: m.image_chemin ? '0 8px' : 0 }}>{m.content}</div>
+                  )}
                   <div style={{
                     fontSize: 10, marginTop: 4, textAlign: 'right',
+                    padding: m.image_chemin ? '0 8px' : 0,
                     color: demoi ? 'rgba(255,255,255,0.55)' : 'var(--text-muted)'
                   }}>
                     {heure(date)}
@@ -320,7 +440,6 @@ export default function DiscussionConseil() {
       <form
         onSubmit={envoyer}
         style={{
-          display: 'flex', alignItems: 'flex-end', gap: 8,
           padding: '10px 12px',
           paddingBottom: 'max(10px, env(safe-area-inset-bottom, 0px))',
           background: 'var(--white)',
@@ -328,6 +447,52 @@ export default function DiscussionConseil() {
           flexShrink: 0
         }}
       >
+        {/* Aperçu : on voit ce qu'on s'apprête à envoyer, et on peut
+            encore faire marche arrière. */}
+        {apercu && (
+          <div style={{ position: 'relative', display: 'inline-block', marginBottom: 8 }}>
+            <img src={apercu} alt="Photo à envoyer" style={{
+              height: 72, borderRadius: 10, display: 'block',
+              border: '1px solid var(--border-light)'
+            }} />
+            <button
+              type="button"
+              onClick={retirerPhoto}
+              aria-label="Retirer la photo"
+              style={{
+                position: 'absolute', top: -7, right: -7,
+                width: 22, height: 22, borderRadius: '50%',
+                background: 'var(--green-dark)', color: '#fff',
+                border: '2px solid var(--white)', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: 0
+              }}
+            >
+              <X size={11} />
+            </button>
+          </div>
+        )}
+
+        {preparation && (
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>
+            Préparation de la photo…
+          </div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+        <label
+          aria-label="Ajouter une photo"
+          style={{
+            width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
+            border: '1px solid var(--border-light)', background: 'var(--cream)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'pointer'
+          }}
+        >
+          <Camera size={17} color="var(--green-dark)" />
+          <input type="file" accept="image/*" onChange={choisirPhoto} style={{ display: 'none' }} />
+        </label>
+
         <textarea
           ref={zoneTexte}
           value={texte}
@@ -346,19 +511,20 @@ export default function DiscussionConseil() {
         />
         <button
           type="submit"
-          disabled={!texte.trim() || envoi}
+          disabled={(!texte.trim() && !photo) || envoi || preparation}
           aria-label="Envoyer"
           style={{
             width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
             border: 'none',
-            background: texte.trim() ? 'var(--green-dark)' : 'var(--border-light)',
-            color: '#fff', cursor: texte.trim() ? 'pointer' : 'default',
+            background: pret ? 'var(--green-dark)' : 'var(--border-light)',
+            color: '#fff', cursor: pret ? 'pointer' : 'default',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             transition: 'background 0.15s'
           }}
         >
           <Send size={17} />
         </button>
+        </div>
       </form>
     </div>
   )
