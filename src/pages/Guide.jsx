@@ -129,7 +129,7 @@ const SECTIONS = [
     title: "Les rôles",
     items: [
       "Résident — Publier, commenter, liker, réserver, consulter, voter aux sondages, stocker ses documents personnels.",
-      "Conseil syndical — En plus : ajouter des documents et leurs résumés, créer des événements, modifier le statut des signalements, gérer les contacts de l'annuaire, et modérer les publications et commentaires. Les membres sont désignés par l'administrateur, et le rôle se change à chaque renouvellement du conseil.",
+      "Conseil syndical — En plus : ajouter des documents et leurs résumés, créer des événements, modifier le statut des signalements, gérer les contacts de l'annuaire, et modérer les publications et commentaires. Le conseil dispose également d'un espace de discussion interne, dans Mon compte, pour s'organiser entre membres ; son contenu n'est pas visible des résidents. Les membres sont désignés par l'administrateur, et le rôle se change à chaque renouvellement du conseil.",
       "Syndic — Mêmes droits que le conseil syndical.",
       "Admin — Tous les droits : attribuer les rôles, gérer Ma résidence, approuver les demandes d'inscription. L'attribution des rôles lui est strictement réservée : ni le conseil ni le syndic ne peuvent nommer qui que ce soit."
     ]

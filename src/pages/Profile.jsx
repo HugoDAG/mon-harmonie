@@ -7,6 +7,11 @@ import ChangePassword from '../components/ChangePassword'
 import ReglagesNotifications from '../components/ReglagesNotifications'
 import { LogOut, User, AlertTriangle, ChevronDown, LinkIcon, Building, Mail, Home } from 'lucide-react'
 import { useBandeau } from '../lib/Bandeau'
+import { MessagesSquare } from 'lucide-react'
+
+/* Les rôles qui ouvrent la discussion du conseil. Même liste que
+ * est_moderateur() côté base : l'écran ne fait que l'anticiper. */
+const ROLES_CONSEIL = ['conseil', 'syndic', 'admin']
 
 export default function Profile() {
   const { user, profile, signOut } = useAuth()
@@ -18,6 +23,7 @@ export default function Profile() {
   const [aptValue, setAptValue] = useState('')
   const [showAptInfo, setShowAptInfo] = useState(false)
   const [deleteText, setDeleteText] = useState('')
+  const [messagesConseil, setMessagesConseil] = useState(0)
   const [deleting, setDeleting] = useState(false)
   const [openSection, setOpenSection] = useState(null)
 
@@ -27,6 +33,23 @@ export default function Profile() {
         .then(({ data }) => { if (data) setCoResidentName(`${data.first_name} ${data.last_initial || ''}.`) })
     }
   }, [profile])
+
+  // Pastille de la discussion du conseil : combien de messages depuis
+  // la dernière visite. Les siens ne comptent pas.
+  useEffect(() => {
+    if (!ROLES_CONSEIL.includes(profile?.role)) return
+    let vu
+    try { vu = localStorage.getItem('harmonie_discussion_conseil_vu') } catch (_) {}
+
+    let requete = supabase
+      .from('messages_discussion')
+      .select('id', { count: 'exact', head: true })
+      .eq('salon', 'conseil')
+      .neq('user_id', user.id)
+    if (vu) requete = requete.gt('created_at', vu)
+
+    requete.then(({ count }) => setMessagesConseil(count || 0))
+  }, [profile, user])
 
   async function handleAvatarUpload(e) {
     const file = e.target.files[0]
@@ -131,6 +154,19 @@ export default function Profile() {
     { group: 'Mon compte' },
     { key: 'infos', label: 'Mes informations', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/mes%20informations%20trans%202.png' },
     { key: 'mesdocs', label: 'Mes documents', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/documents%20trans.png', action: () => navigate('/mes-documents') },
+    // La discussion du conseil n'apparaît qu'à ceux qui y ont accès.
+    // La base refuserait de toute façon, mais autant ne pas montrer
+    // une porte fermée à tout le monde.
+    ...(ROLES_CONSEIL.includes(profile?.role) ? [
+      { group: 'Mes discussions' },
+      {
+        key: 'discussion-conseil',
+        label: 'Conseil syndical',
+        icone: <MessagesSquare size={30} color="var(--green-sage)" strokeWidth={1.5} />,
+        pastille: messagesConseil,
+        action: () => navigate('/discussion/conseil')
+      }
+    ] : []),
     { group: 'La residence' },
     { key: 'residence', label: 'Ma residence', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/ma%20residence.png', action: () => navigate('/ma-residence') },
     { key: 'regles', label: 'Regles de la copropriete', img: 'https://lorpxeojlganrirzksff.supabase.co/storage/v1/object/public/documents/regle%20de%20coprop%20trans.png', action: () => navigate('/rules') },
@@ -205,7 +241,7 @@ export default function Profile() {
                 margin: '18px 0 6px', paddingLeft: 4
               }}>{item.group}</div>
             )
-            const { key, label, action, img } = item
+            const { key, label, action, img, icone, pastille } = item
             const isOpen = openSection === key
             const isLink = !!action
             return (
@@ -216,10 +252,20 @@ export default function Profile() {
                   border: 'none', cursor: 'pointer', textAlign: 'left'
                 }}>
                   <div style={{ width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <img src={img} alt={label} style={{ width: 68, height: 68, objectFit: 'contain' }} />
+                    {icone || <img src={img} alt={label} style={{ width: 68, height: 68, objectFit: 'contain' }} />}
                   </div>
-                  <div style={{ flex: 1 }}>
+                  <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-dark)' }}>{label}</div>
+                    {pastille > 0 && (
+                      <span style={{
+                        minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9,
+                        background: 'var(--terracotta)', color: '#fff',
+                        fontSize: 11, fontWeight: 600,
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
+                      }}>
+                        {pastille > 99 ? '99+' : pastille}
+                      </span>
+                    )}
                   </div>
                   {isLink ? (
                     <ChevronDown size={16} color="var(--text-muted)" style={{ transform: 'rotate(-90deg)' }} />
